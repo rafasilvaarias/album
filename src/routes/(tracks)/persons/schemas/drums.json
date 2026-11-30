@@ -1,0 +1,18 @@
+{
+  "samplesFolder": "/samples/sacrilege/",
+  "samples": ["drums.wav"],
+  "types": [
+    { "name": "K", "sample": 0, "gain": 1, "offset": 0, "duration": 1, "attack": 0 }
+  ],
+  "sequences": [
+    [null]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    "a",
+    "b"
+  ],
+  "mutations": [
+    
+  ]
+}

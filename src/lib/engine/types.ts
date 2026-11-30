@@ -62,6 +62,7 @@ export type SectionCtx<T extends TracksMap, N extends string = string, P = unkno
 export type SectionHandler<T extends TracksMap, N extends string = string, P = unknown> = (ctx: SectionCtx<T, N, P>) => void;
 
 export type PieceDef<T extends TracksMap, P = unknown> = {
+  name: string;
   bpm: number;
   subdivision?: number; // default 2
   tracks: T;

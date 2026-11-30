@@ -52,11 +52,6 @@ export class Player<T extends TracksMap> {
     this.graph?.dispose();
   }
 
-  async toggle() {
-    if (this.playing) this.stop();
-    else await this.play();
-  }
-
   async play() {
     if (this.playing || !this.graph) return;
     await Tone.start();
@@ -73,23 +68,23 @@ export class Player<T extends TracksMap> {
     this.playing = true;
   }
 
-  /**
-   * Stop snaps back to the nearest stop point at or before the current beat.
-   * rewind: go back to beat 0 instead (used when the piece ends).
-   */
-  stop(opts: { rewind?: boolean } = {}) {
-    if (!this.playing) {
-      if (opts.rewind) this.resumeBeat = 0;
-      return;
+  /** Halt playback (if any) and park the playhead on a stop point. */
+  stopAt(beat: number) {
+    if (this.playing) {
+      Tone.Transport.stop();
+      Tone.Transport.cancel();
+      for (const r of Object.values(this.runtime)) r.halt++;
+      this.playing = false;
     }
-    Tone.Transport.stop();
-    Tone.Transport.cancel();
-    for (const r of Object.values(this.runtime)) r.halt++;
+    this.resumeBeat = beat;
+  }
 
+  /** the beat the UI should show: live while playing, parked otherwise */
+  get displayBeat() { return this.playing ? this.beat : this.resumeBeat; }
+
+  get endBeat() {
     const { sched } = this.built;
-    const target = opts.rewind ? sched.stops[0] : sched.lastStopAtOrBefore(this.beat);
-    this.resumeBeat = target.beat;
-    this.playing = false;
+    return sched.endBeat ?? sched.stops.at(-1)!.beat;
   }
 
   // ---------------------------------------------------------------------------
@@ -117,7 +112,7 @@ export class Player<T extends TracksMap> {
     }
 
     if (sched.endBeat !== null && b > sched.endBeat) {
-      queueMicrotask(() => this.stop({ rewind: true }));
+      queueMicrotask(() => this.stopAt(sched.stops[0].beat));
     }
   }
 

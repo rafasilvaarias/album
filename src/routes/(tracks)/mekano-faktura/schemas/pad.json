@@ -1,0 +1,17 @@
+{
+  "samplesFolder": "/samples/mekano-faktura/",
+  "samples": ["padB.wav"],
+  "types": [
+    { "name": "f", "sample": 0, "gain": 1, "offset": 0, "duration": 2 }
+  ],
+  "sequences": [
+    [null],
+    [null,null,null,null,null,null,null,null,null,null,null,null,null,null,0,null]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    { "type": "sequential", "sequence": [1] }
+  ]
+}
+
+

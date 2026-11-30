@@ -1,0 +1,14 @@
+{
+  "samplesFolder": "/samples/sacrilege/",
+  "samples": ["1.mp3"],
+  "types": [
+    { "name": "K", "sample": 0, "gain": 1, "offset": 0, "duration": 1, "attack": 0 }
+  ],
+  "sequences": [
+    [null]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    "a"
+  ]
+}

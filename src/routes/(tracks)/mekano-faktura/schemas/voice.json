@@ -1,0 +1,16 @@
+{
+  "samplesFolder": "/samples/mekano-faktura/",
+  "samples": ["ahh.wav"],
+  "types": [
+  ],
+  "sequences": [
+    [null]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    "b",
+    "c"
+  ]
+}
+
+

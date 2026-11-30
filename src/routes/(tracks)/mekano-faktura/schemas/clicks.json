@@ -1,0 +1,16 @@
+{
+  "samplesFolder": "/samples/mekano-faktura/",
+  "samples": ["clicks.wav"],
+  "types": [
+    { "name": "V", "sample": 0, "gain": 1, "offset": 0, "duration": 0.25 }
+  ],
+  "sequences": [
+    [null]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    "a",
+    "b",
+    "c"
+  ]
+}

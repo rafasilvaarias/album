@@ -1,5 +1,7 @@
 <script lang="ts" generics="T extends TracksMap">
   import { onMount, onDestroy } from "svelte";
+  import { Tween } from "svelte/motion";
+  import { cubicInOut, linear } from "svelte/easing";
   import StochasticSequencer from "./StochasticSequencer.svelte";
   import TrackMonitor from "./TrackMonitor.svelte";
   import { Player } from "$lib/engine/player.svelte";
@@ -12,8 +14,104 @@
   // svelte-ignore state_referenced_locally
   const player = new Player(piece, seed ?? (urlSeed || Math.round(Math.random() * 100000)));
 
-  onMount(() => player.init());
+  // ---- curve ---------------------------------------------------------------
+  const D = "M2.50018 56C2.50018 56 76.7002 2.5 199.5 2.5C322.3 2.5 395.5 56 395.5 56";
+
+  // the path's box plus margin for ticks, labels and the counter
+  const VB = { x: -50, y: -65, w: 498, h: 155 };
+
+  let path = $state<SVGPathElement>();
+  let len = $state(0);
+  const ready = $derived(len > 0);
+
+  onMount(() => {
+    player.init();
+    len = path!.getTotalLength();
+  });
   onDestroy(() => player.destroy());
+
+  // ---- responsive scale ----------------------------------------------------
+  // The svg stretches to its container, so 1 viewBox unit = `scale` real pixels.
+  let svgWidth = $state(400);
+  const scale = $derived(Math.max(svgWidth, 1) / VB.w);
+
+  // ---- spacing knobs -------------------------------------------------------
+  // Geometry (viewBox units, shrinks/grows with the arch). Measured from the bar's edge.
+  const HALF_BAR   = 2.5;
+  const TICK_BELOW = 0;  // tick sticking out under the bar
+  const TICK_ABOVE = 16; // tick reaching above the bar (arrow tip)
+
+  // Text gaps (real pixels, stay constant because the text is a constant 1rem)
+  const LABEL_GAP_PX   = 10;  // arrow tip -> pause/play/move text
+  const COUNTER_GAP_PX = 16; // lowest tick point -> beat counter
+
+  const tickFrom  = -(HALF_BAR + TICK_BELOW);
+  const tickTo    = HALF_BAR + TICK_ABOVE;
+  const labelAt   = $derived(tickTo + LABEL_GAP_PX / scale);
+  const counterAt = $derived(tickFrom - COUNTER_GAP_PX / scale);
+
+  /** point on the curve at t∈[0,1] by arc length, with its "up" normal and tangent angle (deg) */
+  function at(t: number) {
+    const d = Math.min(Math.max(t, 0), 1) * len;
+    const p = path!.getPointAtLength(d);
+    const a = path!.getPointAtLength(Math.min(d + 1, len));
+    const b = path!.getPointAtLength(Math.max(d - 1, 0));
+    const ang = Math.atan2(a.y - b.y, a.x - b.x);
+    return {
+      x: p.x,
+      y: p.y,
+      nx: Math.sin(ang),
+      ny: -Math.cos(ang),
+      deg: (ang * 180) / Math.PI,
+    };
+  }
+  type Pt = ReturnType<typeof at>;
+
+  /** move k units along the normal (positive = above the curve) */
+  const off = (p: Pt, k: number) => ({ x: p.x + p.nx * k, y: p.y + p.ny * k });
+
+  // ---- progress ------------------------------------------------------------
+  const total = $derived(Math.max(player.endBeat, 1));
+  const progress = $derived(Math.min(player.displayBeat / total, 1));
+
+  // glide between beats instead of jumping
+  const prog = new Tween(0, { easing: cubicInOut });
+  $effect(() => {
+    prog.set(progress, { duration: player.playing ? player.beatTime * 1000 : 250 });
+  });
+
+  // the beat counter rides the progress point, below the curve
+  const counter = $derived.by(() => {
+    if (!ready) return null;
+    const p = at(prog.current);
+    return { ...off(p, counterAt), deg: p.deg };
+  });
+
+  // ---- stop points ---------------------------------------------------------
+  const marks = $derived(
+    ready
+      ? player.built.sched.stops.map((s) => {
+          const p = at(s.beat / total);
+          return {
+            beat: s.beat,
+            deg: p.deg,
+            from: off(p, tickFrom),
+            to: off(p, tickTo),
+            label: off(p, labelAt),
+          };
+        })
+      : []
+  );
+
+  function labelFor(beat: number) {
+    if (player.playing) return "stop";
+    return beat === player.resumeBeat ? "play" : "move";
+  }
+
+  function onMark(beat: number) {
+    if (!player.playing && beat === player.resumeBeat) player.play();
+    else player.stopAt(beat); // playing → stop there; stopped → move there
+  }
 </script>
 
 {#if player.ready}
@@ -34,47 +132,210 @@
 
 <TrackMonitor runtime={player.runtime} />
 
-<p class="status">seed {player.seed} · beat {player.beat} · resume @ {player.resumeBeat}</p>
+<footer class="ui">
+  <!-- future footer elements go here, above or below the svg -->
+  <svg
+    class="arc"
+    viewBox="{VB.x} {VB.y} {VB.w} {VB.h}"
+    bind:clientWidth={svgWidth}
+    style="--scale: {scale}"
+    aria-label="playback progress"
+  >
 
-<button class="play-btn" class:active={player.playing} onclick={() => player.toggle()}>
-  {player.playing ? "■ stop" : "▶ play"}
-</button>
+    <!-- stop points -->
+    {#each marks as m (m.beat)}
+      <line
+        x1={m.from.x}
+        y1={m.from.y}
+        x2={m.to.x}
+        y2={m.to.y}
+        class="tick"
+        marker-end="url(#stop-arrow)"
+      />
+      <text
+        transform="translate({m.label.x} {m.label.y}) rotate({m.deg})"
+        class="mark"
+        class:play={labelFor(m.beat) === "play"}
+        role="button"
+        tabindex="0"
+        onclick={() => onMark(m.beat)}
+        onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onMark(m.beat)}
+      >
+        {labelFor(m.beat)}
+      </text>
+    {/each}
+
+    <defs>
+      <!-- open arrow head; orient="auto" makes it follow the line (= the normal) -->
+      <marker
+        id="stop-arrow"
+        viewBox="0 0 10 10"
+        refX="8"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto"
+        markerUnits="userSpaceOnUse"
+      >
+        <path class="arrow" d="M2 1 L8 5 L2 9" />
+      </marker>
+    </defs>
+
+    <!-- base line + elapsed portion -->
+    <path bind:this={path} d={D} class="track" />
+    {#if ready}
+      <path
+        d={D}
+        class="elapsed"
+        pathLength="1"
+        stroke-dasharray="1 2"
+        stroke-dashoffset={1 - prog.current}
+      />
+    {/if}
+
+    
+
+    <!-- beat counter, rotated with the tangent -->
+    {#if counter}
+      <text
+        transform="translate({counter.x} {counter.y}) rotate({counter.deg})"
+        class="beat"
+      >
+        {player.displayBeat}/{player.endBeat}
+      </text>
+    {/if}
+  </svg>
+  
+  <div>
+    <button class="icon" aria-label="previous">
+      <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
+        <path d="M10.7062 8.72003L3.28223 5.10402V4.04803L10.7062 0.400024V1.74402L4.73823 4.56002L10.7062 7.31203V8.72003Z" fill="currentColor"/>
+        <path d="M0 9.104V0H1.248V9.104H0Z" fill="currentColor"/>
+      </svg>
+    </button>
+
+    <p>{piece.name}</p>
+
+    <button class="icon" aria-label="next" disabled>
+      <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
+        <path d="M-4.76837e-07 8.72003L7.424 5.10402V4.04803L-4.76837e-07 0.400024V1.74402L5.968 4.56002L-4.76837e-07 7.31203V8.72003Z" fill="currentColor"/>
+        <path d="M10.7062 9.104V0H9.45823V9.104H10.7062Z" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+</footer>
 
 <style>
-  :global(body) {
-    margin: 0;
-    background: #0a0a0a;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    min-height: 100vh;
-    font-family: "Courier New", monospace;
-  }
-  .status {
+  /* footer: fills the screen width up to 25rem, centered at the bottom */
+  .ui {
     position: fixed;
-    bottom: 4.5rem;
     left: 0;
     right: 0;
-    text-align: center;
-    color: #888;
-    font-size: 0.8rem;
-    letter-spacing: 0.1em;
+    bottom: 1rem;
+    margin: 0 auto;
+    width: min(100%, 25rem);
+    box-sizing: border-box;
+    padding: 0 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0rem;
+
+    > div{
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+
+      > p{
+        width: fit-content;
+        margin: 0px;
+      }
+    }
   }
-  .play-btn {
-    position: fixed;
-    bottom: 1.5rem;
-    left: 50%;
-    transform: translateX(-50%);
-    background: transparent;
-    border: 1px solid #444;
-    color: #ccc;
-    font-family: "Courier New", monospace;
-    font-size: 0.85rem;
-    letter-spacing: 0.15em;
-    padding: 0.5rem 2rem;
+
+  .glyph {
+    display: block;
+    width: calc(var(--tSize1) * 11 / 16);
+    height: calc(var(--tSize1) * 10 / 16);
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--white);
     cursor: pointer;
-    transition: border-color 0.15s, color 0.15s;
   }
-  .play-btn:hover { border-color: #fff; color: #fff; }
-  .play-btn.active { border-color: #f00; color: #f00; }
+  .icon:disabled {
+    color: var(--offBlack);
+    cursor: default;
+  }
+  .icon:focus-visible {
+    outline: 1px solid var(--white);
+    outline-offset: 0.25rem;
+  }
+
+  .arc {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .track {
+    fill: none;
+    stroke: var(--offBlack);
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+
+  .elapsed {
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+
+  .tick {
+    stroke: var(--offWhite);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke; /* always a true 1px */
+  }
+
+  .arrow {
+    fill: none;
+    stroke: var(--offWhite);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* text: divide by the svg scale so it's always a real 1rem on screen */
+  .beat,
+  .mark {
+    font-weight: 400;
+    text-anchor: middle;
+    user-select: none;
+  }
+
+  .beat {
+    fill: var(--offWhite);
+    dominant-baseline: hanging;
+    font-size: calc(var(--tSize0) / var(--scale));
+  }
+
+  .mark {
+    fill: var(--white);
+    cursor: pointer;
+    outline: none;
+    font-size: calc(var(--tSize05) / var(--scale));
+  }
+  .mark.play {
+    font-weight: 700;
+  }
+  .mark:hover,
+  .mark:focus-visible {
+    text-decoration: underline;
+  }
 </style>

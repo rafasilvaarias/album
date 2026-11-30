@@ -1,0 +1,15 @@
+{
+  "samplesFolder": "/samples/mekano-faktura/",
+  "samples": ["breathing.wav"],
+  "types": [
+    { "name": "K", "sample": 0, "gain": 1, "offset": 0, "duration": 1 }
+  ],
+  "sequences": [
+    [null]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    "a1"
+  ]
+}
+

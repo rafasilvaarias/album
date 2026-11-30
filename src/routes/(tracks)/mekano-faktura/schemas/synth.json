@@ -1,0 +1,100 @@
+{
+  "samplesFolder": "/samples/mekano-faktura/",
+  "samples": ["synthB1.wav", "synthBL1.wav", "synthBL2.wav", "synthBL3.wav", "synthBF.wav", "fieldRec.wav"],
+  "types": [
+    { "name": "K", "sample": 5, "gain": 2.4, "offset": 0, "duration": [1.5, 1.75, 1.66, 2, 2.33, 2.25, 2.75, 3] },
+    { "name": "q", "sample": 5, "gain": 2.4, "offset": 0, "duration": 0.25 },
+    { "name": "Q", "sample": 5, "gain": 2.4, "offset": 16, "durationMin": 0.25, "durationMax": 0.33 },
+    { "name": "x", "sample": 5, "gain": 2.4, "offset": [1,2,3,4,5,11,12,13], "durationMin": 0.25, "durationMax": 1.39, "probability": 0.3 }
+  ],
+  "sequences": [
+    [null],
+    [0,null,[3,3],3,[[1,2],null],[3,3],[null,3],3],
+    [0,null,[3,3],3,[[1,2],null],[3,3],[null,3],3],
+    [0,null,[3,3],3,[[1,2],null],[3,3],[null,3],3],
+    [0,null,[3,3],3,[[1,2],null],[3,3],[null,3],3],
+    [0,null,[3,3],3,[[1,2],null],[3,3],[null,3],3],
+    [0,null,[3,3],3,[[1,2],null],[3,3],[null,3],3]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    "b",
+    { "type": "sequential", "sequence": [1,2,3,4,5,6] }
+    
+  ],
+  "interjections": [
+    {
+      "when": { 
+        "sequences": [1,2,3,4,5,6], 
+        "beats": [4] 
+      },
+      "probability": 0.1,
+      "sequence": [[[1,2],[1,2]]]
+    },
+    {
+      "when": { 
+        "sequences": [1,2,3,4,5,6], 
+        "beats": [1,2,3,5,6,7] 
+      },
+      "probability": 0.025,
+      "sequence": [[[1,3],[3,1]]]
+    },
+    {
+      "when": { 
+        "sequences": [1,2,3,4,5,6], 
+        "beats": [1,2,3,5,6,7] 
+      },
+      "probability": 0.025,
+      "sequence": [[[3,1],[3,3]]]
+    },
+    {
+      "when": { 
+        "sequences": [1,2,3,4,5,6], 
+        "beats": [1,2,3,5,6,7] 
+      },
+      "probability": 0.025,
+      "sequence": [[[3,1],[1,3]]]
+    },
+    {
+      "when": { 
+        "sequences": [1,2,3,4,5,6], 
+        "beats": [7] 
+      },
+      "probability": 0.025,
+      "sequence": [[[3,2],[3,1]]]
+    },
+    {
+      "when": { 
+        "sequences": [1,2,3,4,5,6], 
+        "beats": [1,5] 
+      },
+      "probability": 0.025,
+      "sequence": [[[1,1],[1,1]],[[1,1],[1,1]],[[1,1],[1,1]]]
+    },
+    {
+      "when": { 
+        "sequences": [1,2,3,4,5,6], 
+        "beats": [5,6] 
+      },
+      "probability": 0.05,
+      "sequence": [[[1,2],null]]
+    },{
+      "when": { 
+        "sequences": [1,2,3,4,5,6], 
+        "beats": [0] 
+      },
+      "probability": 0.05,
+      "sequence": [[[0,0],null]]
+    },
+    {
+      "when": { 
+        "sequences": [1,2,3,4,5,6], 
+        "beats": [0] 
+      },
+      "probability": 0.025,
+      "sequence": [[[1,1],[1,1]],[[1,1],[1,1]],[[1,1],[1,1]],[[1,1],[1,1]],[[1,2],[1,1]],[[1,3],[1,1]],[[3,1],[3,3]]]
+    }
+  ]
+}
+
+

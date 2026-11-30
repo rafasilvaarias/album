@@ -54,17 +54,18 @@ export function buildAudioGraph(tracks: TracksMap): AudioGraph {
       out = n.eq3;
     }
 
+    // send is taken AFTER the eq, so the reverb is filtered too
+    if (def.reverb != null) {
+      n.reverbSend = new Tone.Gain(def.reverb).connect(reverbReturn);
+      out.connect(n.reverbSend);
+    }
+
     if (def.pan != null) {
       n.panner = new Tone.Panner(def.pan);
       n.panner.channelCount = 2;
       n.panner.channelCountMode = 'explicit';
       out.connect(n.panner);
       out = n.panner;
-    }
-
-    if (def.reverb != null) {
-      n.reverbSend = new Tone.Gain(def.reverb).connect(reverbReturn);
-      n.channel.connect(n.reverbSend);
     }
 
     out.connect(masterEq);
