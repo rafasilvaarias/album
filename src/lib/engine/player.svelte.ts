@@ -80,7 +80,9 @@ export class Player<T extends TracksMap> {
   }
 
   /** the beat the UI should show: live while playing, parked otherwise */
-  get displayBeat() { return this.playing ? this.beat : this.resumeBeat; }
+  get displayBeat() {
+    return this.playing ? Math.max(this.beat, this.resumeBeat) : this.resumeBeat;
+  }
 
   get endBeat() {
     const { sched } = this.built;

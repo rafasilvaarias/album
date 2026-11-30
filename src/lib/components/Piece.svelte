@@ -42,7 +42,7 @@
   const TICK_ABOVE = 16; // tick reaching above the bar (arrow tip)
 
   // Text gaps (real pixels, stay constant because the text is a constant 1rem)
-  const LABEL_GAP_PX   = 10;  // arrow tip -> pause/play/move text
+  const LABEL_GAP_PX   = 6;  // arrow tip -> pause/play/move text
   const COUNTER_GAP_PX = 16; // lowest tick point -> beat counter
 
   const tickFrom  = -(HALF_BAR + TICK_BELOW);
@@ -87,6 +87,16 @@
     return { ...off(p, counterAt), deg: p.deg };
   });
 
+  // the stop at or before the current beat (closest from behind), else the first one
+  const activeStop = $derived.by(() => {
+    const stops = player.built.sched.stops;
+    let best = stops[0];
+    for (const s of stops) {
+      if (s.beat <= player.displayBeat && s.beat >= best.beat) best = s;
+    }
+    return best;
+  });
+
   // ---- stop points ---------------------------------------------------------
   const marks = $derived(
     ready
@@ -98,6 +108,9 @@
             from: off(p, tickFrom),
             to: off(p, tickTo),
             label: off(p, labelAt),
+            // playing: only the closest stop behind the playhead gets text
+            // stopped: every stop gets text (play / move)
+            showLabel: !player.playing || s.beat === activeStop.beat,
           };
         })
       : []
@@ -150,19 +163,20 @@
         x2={m.to.x}
         y2={m.to.y}
         class="tick"
-        marker-end="url(#stop-arrow)"
       />
-      <text
-        transform="translate({m.label.x} {m.label.y}) rotate({m.deg})"
-        class="mark"
-        class:play={labelFor(m.beat) === "play"}
-        role="button"
-        tabindex="0"
-        onclick={() => onMark(m.beat)}
-        onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onMark(m.beat)}
-      >
-        {labelFor(m.beat)}
-      </text>
+      {#if m.showLabel}
+        <text
+          transform="translate({m.label.x} {m.label.y}) rotate({m.deg})"
+          class="mark"
+          class:move={labelFor(m.beat) === "move"}
+          role="button"
+          tabindex="0"
+          onclick={() => onMark(m.beat)}
+          onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onMark(m.beat)}
+        >
+          {labelFor(m.beat)}
+        </text>
+      {/if}
     {/each}
 
     <defs>
@@ -299,9 +313,9 @@
   }
 
   .tick {
-    stroke: var(--offWhite);
+    stroke: var(--offBlack);
     stroke-width: 1;
-    vector-effect: non-scaling-stroke; /* always a true 1px */
+    vector-effect: non-scaling-stroke;
   }
 
   .arrow {
@@ -331,8 +345,8 @@
     outline: none;
     font-size: calc(var(--tSize05) / var(--scale));
   }
-  .mark.play {
-    font-weight: 700;
+  .mark.move {
+    fill: var(--offWhite);
   }
   .mark:hover,
   .mark:focus-visible {
