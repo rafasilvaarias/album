@@ -1,16 +1,20 @@
 {
   "samplesFolder": "/samples/sacrilege/",
-  "samples": ["drums.wav"],
+  "samples": ["drums.mp3"],
   "types": [
-    { "name": "K", "sample": 0, "gain": 1, "offset": 0, "duration": 1, "attack": 0 }
+    { "name": "K", "sample": 0, "gain": 1, "offset": 0, "duration": 1, "attack": 0 },
+    { "name": "S", "sample": 0, "gain": 1, "offset": 0.25, "duration": 1, "attack": 0 }
   ],
   "sequences": [
-    [null]
+    [null],
+    [[[0,0,0,null,1,null,null,0],[0,null,1,0,1,null]]]
+
   ],
   "metaSequences": [
     { "type": "sequential", "sequence": [0] },
     "a",
-    "b"
+    "b",
+    { "type": "random", "sequence": [1] }
   ],
   "mutations": [
     

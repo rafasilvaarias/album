@@ -19,15 +19,22 @@
   --offBlack: #414141;
   --white: #d9d9d9;
   --offWhite: #868686;
+  --gray: #646464;
 
   --font: "Ronzino", sans-serif;
   --tSize1: 1rem; /* 100% of the root size, 16px by default */
   --tSize05: 0.79rem;
   --tSize0: 0.625rem;
+
+  --quickTransition: all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
 }
 
-body {
+* {
+  box-sizing: border-box;
   margin: 0;
+}
+body {
+  margin: 1rem;
   min-height: 100vh;
   background: var(--black);
   color: var(--white);
@@ -35,6 +42,13 @@ body {
   font-weight: 400;
 }
 
+
+
 .underline{
     text-decoration: underline;
+}
+
+h1,h2,h3,h4,h5,h6{
+    font-size: 1rem;
+    font-weight: 400;
 }

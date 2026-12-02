@@ -20,6 +20,8 @@ export class Player<T extends TracksMap> {
   resumeBeat = $state(0);
   runtime = $state<Record<string, TrackRuntime>>({});
 
+  trackLoaded = $state<Record<string, boolean>>({});
+
   // static
   readonly built;
   readonly beatTime: number;
@@ -30,7 +32,10 @@ export class Player<T extends TracksMap> {
     this.built = buildPiece(piece, seed);
     this.beatTime = this.built.beatTime;
     this.names = Object.keys(piece.tracks);
-    for (const name of this.names) this.runtime[name] = emptyRuntime();
+    for (const name of this.names) {
+      this.runtime[name] = emptyRuntime();
+      this.trackLoaded[name] = false;
+    }
 
     console.log('seed', seed);
     console.log('stop points', this.built.sched.stops);
@@ -53,7 +58,7 @@ export class Player<T extends TracksMap> {
   }
 
   async play() {
-    if (this.playing || !this.graph) return;
+    if (this.playing || !this.graph || !this.allTracksLoaded) return;
     await Tone.start();
 
     Tone.Transport.stop();
@@ -61,11 +66,25 @@ export class Player<T extends TracksMap> {
     Tone.Transport.bpm.value = this.piece.bpm;
 
     this.restoreState(this.resumeBeat);
-    this.beat = this.resumeBeat - 1; // tick() increments first
+    this.beat = this.resumeBeat - 1;
 
-    Tone.Transport.scheduleRepeat((t) => this.tick(t), this.beatTime);
+    // Schedule the first beat immediately.
+    const firstTime = Tone.now() + 0.1;
+    this.tick(firstTime);
+
+    // Schedule subsequent beats.
+    Tone.Transport.scheduleRepeat(
+      (t) => this.tick(t),
+      this.beatTime,
+      Tone.Transport.seconds + this.beatTime
+    );
+
     Tone.Transport.start();
     this.playing = true;
+  }
+
+  get allTracksLoaded() {
+    return this.names.every(name => this.trackLoaded[name]);
   }
 
   /** Halt playback (if any) and park the playhead on a stop point. */
@@ -92,7 +111,10 @@ export class Player<T extends TracksMap> {
   // ---------------------------------------------------------------------------
 
   private tick(t: number) {
+    console.log("tick", this.beat + 1, (t - Tone.now()).toFixed(3));
+
     const b = ++this.beat;
+    const first = b === this.resumeBeat; // first tick after play()
     this.time = t;
 
     const { sched, rng } = this.built;
@@ -103,10 +125,10 @@ export class Player<T extends TracksMap> {
     if (stop) rng.reseed(stop.seed);
 
     const ev = sched.at(b);
-    for (const p of ev.params) {
-      setTrackParam(this.graph!.nodes[p.track], p.param, p.value, p.ramp * this.beatTime, t);
+     for (const p of ev.params) {
+      setTrackParam(this.graph!.nodes[p.track], p.param, p.value, first ? 0 : p.ramp * this.beatTime, t);
     }
-    for (const m of ev.masters) setIsolator(this.graph!, m.values, m.ramp * this.beatTime, t);
+    for (const m of ev.masters) setIsolator(this.graph!, m.values, first ? 0 : m.ramp * this.beatTime, t);
     for (const s of ev.seqs) {
       const r = this.runtime[s.track];
       r.metaSequence = s.seq;
@@ -116,6 +138,9 @@ export class Player<T extends TracksMap> {
     if (sched.endBeat !== null && b > sched.endBeat) {
       queueMicrotask(() => this.stopAt(sched.stops[0].beat));
     }
+
+    const g = this.graph!;
+    console.log("mix", b, g.nodes[this.names[0]].channel.gain.value, g.masterEq.low.value, g.masterEq.mid.value, g.masterEq.high.value);
   }
 
   /**

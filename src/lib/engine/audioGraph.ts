@@ -20,7 +20,13 @@ type AnyParam = {
   value: number;
   rampTo(v: number, t: number, start?: number): unknown;
   setValueAtTime(v: number, t: number): unknown;
+  cancelScheduledValues(t: number): unknown;
 };
+
+function jump(p: AnyParam, v: number) {
+  p.cancelScheduledValues(0);
+  p.value = v;
+}
 
 function normEq(eq: TracksMap[string]['eq']): EqSettings | null {
   if (!eq) return null;
@@ -116,7 +122,7 @@ export function setTrackParam(
 
   if (rampSeconds > 0) node.rampTo(target, rampSeconds, at);
   else if (at !== undefined) node.setValueAtTime(target, at);
-  else node.value = target;
+  else jump(node, target);
 }
 
 /** Put every track's mix params back to their configured starting values. */
@@ -141,6 +147,6 @@ export function setIsolator(graph: AudioGraph, [low, mid, high]: [number, number
     const p = graph.masterEq[band];
     if (rampSeconds > 0) p.rampTo(targets[band], rampSeconds, at);
     else if (at !== undefined) p.setValueAtTime(targets[band], at);
-    else p.value = targets[band];
+    else jump(p as unknown as AnyParam, targets[band]);
   });
 }

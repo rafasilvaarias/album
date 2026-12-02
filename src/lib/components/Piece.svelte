@@ -77,7 +77,7 @@
   // glide between beats instead of jumping
   const prog = new Tween(0, { easing: cubicInOut });
   $effect(() => {
-    prog.set(progress, { duration: player.playing ? player.beatTime * 1000 : 250 });
+    prog.set(progress, { duration: player.playing ? 0 : 250 });
   });
 
   // the beat counter rides the progress point, below the curve
@@ -97,6 +97,10 @@
     return best;
   });
 
+  const samplesLoaded = $derived(
+    player.names.every((name) => player.trackLoaded[name])
+  );
+
   // ---- stop points ---------------------------------------------------------
   const marks = $derived(
     ready
@@ -105,11 +109,8 @@
           return {
             beat: s.beat,
             deg: p.deg,
-            from: off(p, tickFrom),
-            to: off(p, tickTo),
+            base: off(p, tickFrom),
             label: off(p, labelAt),
-            // playing: only the closest stop behind the playhead gets text
-            // stopped: every stop gets text (play / move)
             showLabel: !player.playing || s.beat === activeStop.beat,
           };
         })
@@ -139,9 +140,15 @@
       bind:message={player.runtime[name].message}
       bind:reset={player.runtime[name].reset}
       bind:halt={player.runtime[name].halt}
+      bind:loaded={player.trackLoaded[name]}
     />
   {/each}
 {/if}
+
+<header>
+  <h1>undefined</h1>
+  <h2>#{player.seed}</h2>
+</header>
 
 <TrackMonitor runtime={player.runtime} />
 
@@ -156,31 +163,34 @@
   >
 
     <!-- stop points -->
-    {#each marks as m (m.beat)}
-      <line
-        x1={m.from.x}
-        y1={m.from.y}
-        x2={m.to.x}
-        y2={m.to.y}
-        class="tick"
-      />
-      {#if m.showLabel}
-        <text
-          transform="translate({m.label.x} {m.label.y}) rotate({m.deg})"
-          class="mark"
-          class:move={labelFor(m.beat) === "move"}
-          role="button"
-          tabindex="0"
-          onclick={() => onMark(m.beat)}
-          onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onMark(m.beat)}
-        >
-          {labelFor(m.beat)}
-        </text>
-      {/if}
-    {/each}
+      {#each marks as m (m.beat)}
+        <g transform="translate({m.base.x} {m.base.y}) rotate({m.deg})">
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2={-(tickTo - tickFrom)}
+            class="tick"
+            class:short={!m.showLabel || !samplesLoaded}
+          />
+        </g>
+
+        {#if m.showLabel && samplesLoaded}
+          <text
+            transform="translate({m.label.x} {m.label.y}) rotate({m.deg})"
+            class="mark"
+            class:move={labelFor(m.beat) === "move"}
+            role="button"
+            tabindex="0"
+            onclick={() => onMark(m.beat)}
+            onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onMark(m.beat)}
+          >
+            {labelFor(m.beat)}
+          </text>
+        {/if}
+      {/each}
 
     <defs>
-      <!-- open arrow head; orient="auto" makes it follow the line (= the normal) -->
       <marker
         id="stop-arrow"
         viewBox="0 0 10 10"
@@ -196,8 +206,11 @@
     </defs>
 
     <!-- base line + elapsed portion -->
-    <path bind:this={path} d={D} class="track" />
-    {#if ready}
+    <!-- base line -->
+    <path bind:this={path} d={D} class="track {ready && !samplesLoaded ? "loading" : ""}" />
+
+    <!-- elapsed portion -->
+    {#if ready && samplesLoaded}
       <path
         d={D}
         class="elapsed"
@@ -240,6 +253,19 @@
 </footer>
 
 <style>
+  
+  header{
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    h2{
+      color: var(--offWhite);
+    }
+  }
+
+
   /* footer: fills the screen width up to 25rem, centered at the bottom */
   .ui {
     position: fixed;
@@ -316,6 +342,12 @@
     stroke: var(--offBlack);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
+    transform-origin: 0 0;
+    transform: scaleY(1);
+    transition: var(--quickTransition); /* cubic in-out */
+  }
+  .tick.short {
+    transform: scaleY(0.65); /* shrinks toward the bar */
   }
 
   .arrow {
@@ -351,5 +383,22 @@
   .mark:hover,
   .mark:focus-visible {
     text-decoration: underline;
+  }
+
+  .loading {
+    animation: loading 1.5s linear infinite;
+  }
+
+  @keyframes loading {
+    0% {
+      stroke: var(--offBlack);
+    }
+    50% {
+      stroke: var(--gray);
+    }
+
+    100% {
+      stroke: var(--offBlack);
+    }
   }
 </style>

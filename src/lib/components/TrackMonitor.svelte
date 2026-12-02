@@ -23,16 +23,11 @@
 
 <style>
   .monitor {
-    position: fixed;
-    top: 1rem;
-    left: 0;
-    right: 0;
-    font-family: "Courier New", monospace;
-    font-size: 0.85rem;
-    letter-spacing: 0.15em;
+    margin: 1rem 0;
+    font-size: var(--tSize05);
   }
   .row { display: flex; align-items: center; margin-bottom: 0.25rem; }
-  .name { color: #646464; width: 6rem; padding-left: 1rem; }
+  .name { color: #646464; width: 6rem;}
   .cells { display: flex; align-items: center; }
   .first { width: 22%; }
   .second { width: 60%; }

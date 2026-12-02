@@ -5,6 +5,8 @@ import type { Plan, SectionName } from "../plan";
 const TRACK_NAMES = ["one", "two", "three", "four"] as const;
 
 export const b: SectionHandler<Tracks, SectionName, Plan> = ({ s, sched, plan, rng }) => {
+  sched.stopPoint(s.start);
+
   for (const name of TRACK_NAMES) sched.seq(s.start, name, "b");
   sched.seq(s.start, "five", "b"); // drums only play in B
 
