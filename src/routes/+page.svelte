@@ -1,1 +1,0 @@
-<a href="/iveGotSomethingToSay">Go to Play</a>

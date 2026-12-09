@@ -16,6 +16,7 @@ export class Player<T extends TracksMap> {
   ready = $state(false);
   beat = $state(-1);
   time = $state(0);
+  onEnd?: () => void;
   /** where the next "play" starts (a stop point) */
   resumeBeat = $state(0);
   runtime = $state<Record<string, TrackRuntime>>({});
@@ -57,8 +58,10 @@ export class Player<T extends TracksMap> {
     this.graph?.dispose();
   }
 
+  
   async play() {
     if (this.playing || !this.graph || !this.allTracksLoaded) return;
+
     await Tone.start();
 
     Tone.Transport.stop();
@@ -68,18 +71,22 @@ export class Player<T extends TracksMap> {
     this.restoreState(this.resumeBeat);
     this.beat = this.resumeBeat - 1;
 
-    // Schedule the first beat immediately.
-    const firstTime = Tone.now() + 0.1;
-    this.tick(firstTime);
+    // Small scheduling buffer.
+    const startTime = Tone.now() + 0.05;
 
-    // Schedule subsequent beats.
+    // Convert the audio-clock time to Transport time.
+    const transportStart = Tone.Transport.seconds +
+      (startTime - Tone.now());
+
     Tone.Transport.scheduleRepeat(
       (t) => this.tick(t),
       this.beatTime,
-      Tone.Transport.seconds + this.beatTime
+      transportStart
     );
 
+    // Start the Transport immediately.
     Tone.Transport.start();
+
     this.playing = true;
   }
 
@@ -136,7 +143,10 @@ export class Player<T extends TracksMap> {
     }
 
     if (sched.endBeat !== null && b > sched.endBeat) {
-      queueMicrotask(() => this.stopAt(sched.stops[0].beat));
+      queueMicrotask(() => {
+        this.stopAt(sched.stops[0].beat);
+        this.onEnd?.();
+      });
     }
 
     const g = this.graph!;

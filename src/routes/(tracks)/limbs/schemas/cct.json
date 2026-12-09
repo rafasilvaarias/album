@@ -1,0 +1,17 @@
+{
+  "samplesFolder": "/samples/limbs/",
+  "samples": ["cl.wav"],
+  "types": [
+    { "name": "Cl", "sample": 0, "gain": 1, "offset": 0, "duration": 0.25, "attack": 0, "probability": [1,1,0.8,0.6] },
+    { "name": "Cl", "sample": 0, "gainMin": 0.1, "gainMax": 0.5, "offset": 0, "duration": 0.25, "attack": 0, "probabilityMin": 0.1, "probabilityMax": 0.7 }
+  ],
+  "sequences": [
+    [null],
+    [0,1,0,1,0,null,0,1,0,1,0,1],
+    [0,1,0,1,1,[0,1],0,null,0,1,0,null]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    { "type": "sequential", "sequence": [1,1,1,2] }
+  ]
+}

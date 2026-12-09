@@ -1,0 +1,15 @@
+{
+  "samplesFolder": "/samples/limbs/",
+  "samples": ["ride.wav"],
+  "types": [
+    { "name": "Cl", "sample": 0, "gainMin": 0.3, "gainMax": 0.5, "offset": 0, "duration": 8,"probabilityMin": 0.1, "probabilityMax": 0.3, "decay": 1 }
+  ],
+  "sequences": [
+    [null],
+    [0,null,null,0,null,null,0,null,0,null,0,null]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    { "type": "sequential", "sequence": [1] }
+  ]
+}

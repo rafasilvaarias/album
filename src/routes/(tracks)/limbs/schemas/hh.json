@@ -1,0 +1,17 @@
+{
+  "samplesFolder": "/samples/limbs/",
+  "samples": ["hiHat.wav"],
+  "types": [
+    { "name": "Hh", "sample": 0, "gain": [0.6,0.8,1], "offset": 0, "duration": 0.25, "attack": 0, "probabilityMin": 0.4, "probabilityMax": 1 },
+    { "name": "Hh", "sample": 0, "gain": [0.15,0.3,0.4], "offset": 0, "duration": 0.25, "attack": 0, "probabilityMin": 0.7, "probabilityMax": 1 }
+  ],
+  "sequences": [
+    [null],
+    [0,0,1,[0,0],0,1,0,1,0,1,[0,0],1],
+    [0,[0,0],1,0,0,[0,0],1,1,[0,0],1,0,1]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    { "type": "sequential", "sequence": [1,1,1,2] }
+  ]
+}

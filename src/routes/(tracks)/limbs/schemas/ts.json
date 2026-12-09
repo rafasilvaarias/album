@@ -1,0 +1,20 @@
+{
+  "samplesFolder": "/samples/limbs/",
+  "samples": ["tDoum.wav", "tDry.wav"],
+  "types": [
+    { "name": "Cl", "sample": 1, "gainMin": 0.3, "gainMax": 0.5, "offset": [8,10,12,14], "duration": 2, "probabilityMin": 0.1, "probabilityMax": 0.6, "decay": 1 },
+    { "name": "Cl", "sample": 1, "gainMin": 0.3, "gainMax": 0.5, "offset": [0,2,4,6], "duration": 2, "probabilityMin": 0.2, "probabilityMax": 0.4, "decay": 1 },
+    { "name": "Cl", "sample": 0, "gainMin": 0.5, "gainMax": 0.7, "offset": [0,2,4,6,8,10,12,14], "duration": 2, "attack": 0, "probabilityMin": 0.9, "probabilityMax": 1.1 }
+  ],
+  "sequences": [
+    [null],
+    [[0,1],[0,1],[2,1],[0,1],[0,1],[2,1],[0,1],[2,1],[0,1],[2,1],[0,1],[2,1]],
+    [[0,1],[0,1],[2,1],[0,1],[0,1],[2,1],[0,1],[2,1],[0,1],[2,1],[0,1],[2,1]],
+    [[0,1],[0,1],[2,1],[0,1],[0,1],[2,1],[0,1],[2,1],[0,1],[2,1],[0,1],[2,1]],
+    [[0,1],[0,1],[2,1],[0,1],[0,1],[0,1],[2,1],[2,1],[0,1],[2,1],[0,1],[2,1]]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    { "type": "sequential", "sequence": [1,2,3,4] }
+  ]
+}

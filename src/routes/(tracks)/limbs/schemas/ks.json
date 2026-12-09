@@ -1,0 +1,21 @@
+{
+  "samplesFolder": "/samples/limbs/",
+  "samples": ["ks.wav"],
+  "types": [
+    { "name": "K", "sample": 0, "gainMin": 0.5, "gainMax": 1, "offset": 0, "duration": 1, "attack": 0 },
+    { "name": "K", "sample": 0, "gainMin": 0.5, "gainMax": 1, "offset": 0, "duration": 1, "attack": 0, "probabilityMin": 0.1, "probabilityMax": 0.3 },
+    { "name": "K", "sample": 0, "gainMin": 0.1, "gainMax": 0.3, "offset": 0, "duration": 1, "attack": 0, "probabilityMin": 0.1, "probabilityMax": 0.3 },
+    { "name": "S", "sample": 0, "gainMin": 0.5, "gainMax": 1, "offset": 2, "duration": 1, "attack": 0 },
+    { "name": "S", "sample": 0, "gainMin": 0.5, "gainMax": 1, "offset": 2, "duration": 1, "attack": 0, "probabilityMin": 0.3, "probabilityMax": 0.7 },
+    { "name": "S", "sample": 0, "gainMin": 0.1, "gainMax": 0.3, "offset": 2, "duration": 1, "attack": 0, "probabilityMin": 0.1, "probabilityMax": 0.3 }
+  ],
+  "sequences": [
+    [null],
+    [[0,2],[2,2],4,1,[2,2],3,1,4,[1,5],4,[1,5],4],
+    [0,[2,2],3,[0.2],null,1,[4,5],4,1,3,[1,5],4]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    { "type": "sequential", "sequence": [1,1,1,2] }
+  ]
+}

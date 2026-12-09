@@ -1,0 +1,18 @@
+{
+  "samplesFolder": "/samples/limbs/",
+  "samples": ["gamelan.wav"],
+  "types": [
+    { "name": "Cl", "sample": 0, "gain": 1, "offset": 0, "duration": 48, "attack": 0, "probability": 1 }
+  ],
+  "sequences": [
+    [null]
+  ],
+  "metaSequences": [
+    { "type": "sequential", "sequence": [0] },
+    "part",
+    "transition",
+    "part",
+    "transition",
+    "part"
+  ]
+}

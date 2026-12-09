@@ -6,13 +6,24 @@
   import TrackMonitor from "./TrackMonitor.svelte";
   import { Player } from "$lib/engine/player.svelte";
   import type { PieceDef, TracksMap } from "$lib/engine/types";
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
+  import { untrack } from "svelte";
+  import { playlist } from "$lib/engine/playlist.svelte";
 
   let { piece, seed }: { piece: PieceDef<T, any>; seed?: number } = $props();
 
-  // seed priority: prop > ?seed=123 in the URL > random
-  const urlSeed = Number(new URLSearchParams(location.search).get("seed"));
-  // svelte-ignore state_referenced_locally
-  const player = new Player(piece, seed ?? (urlSeed || Math.round(Math.random() * 100000)));
+  // no playlist, or this route isn't in it → redirect home (done in onMount)
+  const valid = playlist.syncToPath(page.url.pathname);
+  const myIndex = playlist.index;
+  let autoplay = playlist.playing; // true when arriving via a button or auto-advance
+
+  const player = new Player(piece, seed ?? playlist.seed);
+  player.onEnd = () => goto(playlist.next());
+
+  // resume at the saved stop point (after a reload)
+  const saved = playlist.progress.stopPoint;
+  if (player.built.sched.stops.some((s) => s.beat === saved)) player.resumeBeat = saved;
 
   // ---- curve ---------------------------------------------------------------
   const D = "M2.50018 56C2.50018 56 76.7002 2.5 199.5 2.5C322.3 2.5 395.5 56 395.5 56";
@@ -25,6 +36,7 @@
   const ready = $derived(len > 0);
 
   onMount(() => {
+    if (!valid) { goto("/"); return; }
     player.init();
     len = path!.getTotalLength();
   });
@@ -101,6 +113,20 @@
     player.names.every((name) => player.trackLoaded[name])
   );
 
+  // autoplay once all samples are loaded
+  $effect(() => {
+    if (autoplay && samplesLoaded) {
+      autoplay = false;
+      player.play().then(() => playlist.setPlaying(player.playing));
+    }
+  });
+
+  // keep the playlist's stop point in sync with the one the UI shows
+  $effect(() => {
+    const beat = activeStop.beat;
+    if (valid) untrack(() => playlist.setStopPoint(myIndex, beat));
+  });
+
   // ---- stop points ---------------------------------------------------------
   const marks = $derived(
     ready
@@ -122,9 +148,10 @@
     return beat === player.resumeBeat ? "play" : "move";
   }
 
-  function onMark(beat: number) {
-    if (!player.playing && beat === player.resumeBeat) player.play();
-    else player.stopAt(beat); // playing → stop there; stopped → move there
+  async function onMark(beat: number) {
+    if (!player.playing && beat === player.resumeBeat) await player.play();
+    else player.stopAt(beat);
+    playlist.setPlaying(player.playing);
   }
 </script>
 
@@ -234,7 +261,9 @@
   </svg>
   
   <div>
-    <button class="icon" aria-label="previous">
+    <button class="icon" aria-label="previous"
+      disabled={!playlist.hasPrev}
+      onclick={() => goto(playlist.prev())}>
       <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
         <path d="M10.7062 8.72003L3.28223 5.10402V4.04803L10.7062 0.400024V1.74402L4.73823 4.56002L10.7062 7.31203V8.72003Z" fill="currentColor"/>
         <path d="M0 9.104V0H1.248V9.104H0Z" fill="currentColor"/>
@@ -243,7 +272,8 @@
 
     <p>{piece.name}</p>
 
-    <button class="icon" aria-label="next" disabled>
+    <button class="icon" aria-label="next"
+      onclick={() => goto(playlist.next())}>
       <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
         <path d="M-4.76837e-07 8.72003L7.424 5.10402V4.04803L-4.76837e-07 0.400024V1.74402L5.968 4.56002L-4.76837e-07 7.31203V8.72003Z" fill="currentColor"/>
         <path d="M10.7062 9.104V0H9.45823V9.104H10.7062Z" fill="currentColor"/>
