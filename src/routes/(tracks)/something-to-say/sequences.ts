@@ -123,19 +123,57 @@ function renderRoleBar(ctx: RenderCtx, role: Role, profile: RoleProfile, barStar
       density: density ?? profile.density,
     };
 
+    const strongStep =
+      (role === "kick" || role === "snare") && isStrong(role, j);
+
     switch (type) {
-      case "none":       sequence.push(null); break;
-      case "single":     sequence.push(single(chars, rng)); break;
-      case "syncopated": sequence.push(syncopated(chars, rng)); break;
-      case "multi":      sequence.push(multi(chars, rng)); break;
+      case "none":
+        sequence.push(null);
+        break;
+
+      case "single":
+      case "syncopated":
+      case "multi": {
+        const node =
+          type === "single" ? single(chars, rng) :
+          type === "syncopated" ? syncopated(chars, rng) :
+          multi(chars, rng);
+
+        if (strongStep) markHits(node, role);
+        sequence.push(node);
+        break;
+      }
+
       case "roll":
       case "random": {
         const steps = profile.rollLength(j, rng);
         j += steps - 1;
+
         if (type === "random") {
-          sequence.push(...random(chars, steps, rng));
+          const node = random(chars, steps, rng);
+
+          if (strongStep) {
+            // Only hits occurring within the starting step get tagged.
+            if (Array.isArray(node[0])) {
+              node[0].forEach((n) => {
+                if (n !== null && !Array.isArray(n) &&
+                    n.kind === "hit" && n.delay < 1) {
+                  n.message = role;
+                }
+              });
+            }
+          }
+
+          sequence.push(...node);
         } else {
-          sequence.push(...roll(chars, steps, rng.chance(0.3), rng));
+          const node = roll(chars, steps, rng.chance(0.3), rng);
+
+          // Only the first step of the roll is the strong step.
+          if (strongStep && node.length) {
+            markHits(node[0], role);
+          }
+
+          sequence.push(...node);
         }
         break;
       }
@@ -410,8 +448,20 @@ function renderTandem(ctx: RenderCtx, section: ASection): Rendered {
       parts.forEach((length, k) => {
         const inverted = !unison && (!split || k === 1);
         const kickRoll = roll(kickChars, length, inverted, rng);
+        const snareRoll = unison
+          ? kickRoll.map((step) => cloneNode(step) as Node[])
+          : roll(snareChars, length, inverted, rng);
+
+        if (isStrong("kick", j)) {
+          markHits(kickRoll[0], "kick");
+        }
+
+        if (isStrong("snare", j)) {
+          markHits(snareRoll[0], "snare");
+        }
+
         kick.push(...kickRoll);
-        snare.push(...(unison ? kickRoll : roll(snareChars, length, inverted, rng)));
+        snare.push(...snareRoll);
       });
 
       j += stepsToStrong - 1;
@@ -640,4 +690,23 @@ export function renderVoiceSequences(plan: Plan, rng: Rng) {
 export function renderSequences(plan: Plan, rng: Rng) {
   renderDrumSequences(plan, rng);
   renderVoiceSequences(plan, rng);
+}
+
+function markHits(node: Node, message: string) {
+  if (node === null) return;
+
+  if (Array.isArray(node)) {
+    node.forEach((n) => markHits(n, message));
+    return;
+  }
+
+  if (node.kind === "hit") {
+    node.message = message;
+  }
+}
+
+function cloneNode(node: Node): Node {
+  if (node === null) return null;
+  if (Array.isArray(node)) return node.map(cloneNode);
+  return { ...node };
 }

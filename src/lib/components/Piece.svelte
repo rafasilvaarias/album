@@ -11,6 +11,8 @@
   import { untrack } from "svelte";
   import { playlist } from "$lib/engine/playlist.svelte";
 
+  let debug = false;
+
   let { piece, seed }: { piece: PieceDef<T, any>; seed?: number } = $props();
 
   // no playlist, or this route isn't in it → redirect home (done in onMount)
@@ -164,6 +166,8 @@
       metaSequenceIndex={player.runtime[name].metaSequence}
       channel={player.channel(name)}
       time={player.time}
+      monitor={debug}
+      onMessage={player.visuals.emit}
       bind:message={player.runtime[name].message}
       bind:reset={player.runtime[name].reset}
       bind:halt={player.runtime[name].halt}
@@ -177,8 +181,11 @@
   <h2>#{player.seed}</h2>
 </header>
 
-<TrackMonitor runtime={player.runtime} />
-
+{#if debug}
+  <TrackMonitor runtime={player.runtime} />
+{:else if piece.visualizer}
+  <piece.visualizer visuals={player.visuals} />
+{/if}
 <footer class="ui">
   <!-- future footer elements go here, above or below the svg -->
   <svg
@@ -301,7 +308,7 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 1rem;
+    bottom: var(--bodyPadding);
     margin: 0 auto;
     width: min(100%, 25rem);
     box-sizing: border-box;

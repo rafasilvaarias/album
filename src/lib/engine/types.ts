@@ -1,5 +1,7 @@
 import type { Rng } from './rng';
 import type { Schedule } from './schedule';
+import type { Component } from 'svelte';
+import type { VisualBus } from './visualizer';
 
 export type EqSettings = {
   low: number; // position -1..1 (converted with positionToDb)
@@ -69,6 +71,7 @@ export type PieceDef<T extends TracksMap, P = unknown> = {
   /** Runs FIRST on the chain. Shared decisions; everything after only reads the result. */
   plan: (rng: Rng) => P;
   compose: (ctx: ComposeCtx<T, P>) => void;
+  visualizer?: Component<{ visuals: VisualBus }>;
 };
 
 export type Mutation = {

@@ -2,6 +2,7 @@ import * as Tone from 'tone';
 import { buildPiece } from './build';
 import { buildAudioGraph, resetTrackParams, setIsolator, setTrackParam, type AudioGraph } from './audioGraph';
 import type { PieceDef, TrackRuntime, TracksMap } from './types';
+import { VisualBus } from './visualizer';
 
 const emptyRuntime = (): TrackRuntime => ({
   metaSequence: 0,
@@ -22,6 +23,8 @@ export class Player<T extends TracksMap> {
   runtime = $state<Record<string, TrackRuntime>>({});
 
   trackLoaded = $state<Record<string, boolean>>({});
+
+  readonly visuals = new VisualBus();
 
   // static
   readonly built;

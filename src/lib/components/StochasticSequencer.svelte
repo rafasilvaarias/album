@@ -1,14 +1,16 @@
-
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import * as Tone from "tone";
   import { Draw } from "tone";
   import type { Rng } from "$lib/engine/rng";
   import type { TrackMessage } from "$lib/engine/types";
+  import type { VisualMessage } from "$lib/engine/visualizer";
 
   type Sample = {
     name: string;
     sample: number;
+    /** optional: sent to the visualizer when this sample plays */
+    message?: string;
     probability?: number; probabilityMin?: number; probabilityMax?: number;
     gain?: number;        gainMin?: number;        gainMax?: number;
     delay?: number;       delayMin?: number;       delayMax?: number;
@@ -33,6 +35,8 @@
     channel,
     time,
     rng,
+    monitor = false,
+    onMessage,
     message = $bindable<TrackMessage>([[], 1000, [], 1000]),
     reset = $bindable(0),
     halt = $bindable(0),
@@ -44,6 +48,8 @@
     channel: Tone.ToneAudioNode;
     time: number;
     rng: Rng;
+    monitor?: boolean;
+    onMessage?: (m: VisualMessage) => void;
     message: TrackMessage;
     reset: number;
     halt: number;
@@ -82,7 +88,8 @@
       const src = typeof step === "number" ? sampleSchema.types[step] : step;
       if (!src) return null;
 
-      const out: any = { name: src.name, sample: src.sample };
+      // message is a plain string: copied as-is, not drawn from the rng
+      const out: any = { name: src.name, sample: src.sample, message: src.message };
 
       for (const f of FIELDS) {
         out[f] = pickOption(src[f]);
@@ -194,7 +201,13 @@
       const sampleOffset = (resolveRange(sample.offset, sample.offsetMin, sample.offsetMax) ?? 0) * beatDuration;
 
       player.start(startTime, sampleOffset, dur);
-      Draw.schedule(() => onBeat(), startTime);
+      if (monitor) Draw.schedule(() => onBeat(), startTime);
+
+      // visualizer message: fires at the frame closest to when the sample is heard
+      if (sample.message) {
+        const info = sample.message;
+        Draw.schedule(() => onMessage?.({ info, time: startTime }), startTime);
+      }
 
       let attack = resolveRange(sample.attack, sample.attackMin, sample.attackMax) ?? 0.001;
       attack = Math.min(attack, dur - 0.005);
@@ -274,6 +287,7 @@
     queue?: QueueItem[];
     beatOfQueue?: number;
   }) {
+    if (!monitor) return;
     if (p.metaSequenceIndex !== undefined) {
       message[0] = sampleSchema.metaSequences[p.metaSequenceIndex]?.sequence ?? [0];
     }
@@ -285,6 +299,7 @@
 
   function hardStop() {
     samples.forEach((p) => p.stop());
+    Draw.cancel();
     queue = [];
 
     if (gainNode) {

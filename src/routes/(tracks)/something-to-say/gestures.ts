@@ -20,7 +20,16 @@ export type Chars = {
   density: number;
 };
 
-export type Hit = { kind: "hit"; name: string; sample: number; gain: number; delay: number; x: number; y: number };
+export type Hit = {
+  kind: "hit";
+  name: string;
+  sample: number;
+  gain: number;
+  delay: number;
+  x: number;
+  y: number;
+  message?: string;
+};
 export type Ghost = { kind: "ghost"; delay: number; x: number; y: number };
 /** a step in a sequence: a hit, a ghost, silence, or a nested group of them */
 export type Node = Hit | Ghost | null | Node[];
@@ -61,8 +70,23 @@ const scatter = (c: Chars, rng: Rng): Point => ({
   y: rng.range(c.anchor.y, c.anchor.y + c.drift.y),
 });
 
-export const hit = (name: string, c: Chars, gain: number, delay: number, at: Point): Hit =>
-  ({ kind: "hit", name, sample: c.sample, gain, delay, x: at.x, y: at.y });
+export const hit = (
+  name: string,
+  c: Chars,
+  gain: number,
+  delay: number,
+  at: Point,
+  message?: string,
+): Hit => ({
+  kind: "hit",
+  name,
+  sample: c.sample,
+  gain,
+  delay,
+  x: at.x,
+  y: at.y,
+  message,
+});
 
 export const ghost = (c: Chars, delay: number, rng: Rng): Ghost => {
   const at = wander(c, 0.5, rng);
@@ -99,6 +123,7 @@ export function finalize(node: Node, shift: Point = { x: 0, y: 0 }): any {
     offset: compoundValue(node.x + shift.x, node.y + shift.y),
     duration: 1,
     attack: 0,
+    ...(node.message ? { message: node.message } : {}),
   };
 }
 
@@ -110,6 +135,9 @@ export function finalize(node: Node, shift: Point = { x: 0, y: 0 }): any {
  *   x: 0 -> +0.5 of offset, 1 -> +0
  *   y: 0 -> 0.125 duration, 1 -> 0.5
  */
+
+const VOICE_LETTERS = ["e", "i", "a", "o", "q", "n", "u"];
+
 export function voiceHit(base: number, anchor: Point) {
   return {
     name: "V",
@@ -119,6 +147,7 @@ export function voiceHit(base: number, anchor: Point) {
     offset: base + VOICE_OFFSET_MAX * (1 - unit(anchor.x)),
     duration: lerp(VOICE_DURATION_MIN, VOICE_DURATION_MAX, unit(anchor.y)),
     probability: 1,
+    message: VOICE_LETTERS[base]
   };
 }
 
