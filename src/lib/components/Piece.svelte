@@ -176,123 +176,137 @@
   {/each}
 {/if}
 
-<header>
-  <h1>undefined</h1>
-  <h2>#{player.seed}</h2>
-</header>
+<div class="page">
 
-{#if debug}
-  <TrackMonitor runtime={player.runtime} />
-{:else if piece.visualizer}
-  <piece.visualizer visuals={player.visuals} />
-{/if}
-<footer class="ui">
-  <!-- future footer elements go here, above or below the svg -->
-  <svg
-    class="arc"
-    viewBox="{VB.x} {VB.y} {VB.w} {VB.h}"
-    bind:clientWidth={svgWidth}
-    style="--scale: {scale}"
-    aria-label="playback progress"
-  >
+  <header>
+    <h1>undefined</h1>
+    <h2>#{player.seed}</h2>
+  </header>
 
-    <!-- stop points -->
-      {#each marks as m (m.beat)}
-        <g transform="translate({m.base.x} {m.base.y}) rotate({m.deg})">
-          <line
-            x1="0"
-            y1="0"
-            x2="0"
-            y2={-(tickTo - tickFrom)}
-            class="tick"
-            class:short={!m.showLabel || !samplesLoaded}
-          />
-        </g>
-
-        {#if m.showLabel && samplesLoaded}
-          <text
-            transform="translate({m.label.x} {m.label.y}) rotate({m.deg})"
-            class="mark"
-            class:move={labelFor(m.beat) === "move"}
-            role="button"
-            tabindex="0"
-            onclick={() => onMark(m.beat)}
-            onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onMark(m.beat)}
-          >
-            {labelFor(m.beat)}
-          </text>
-        {/if}
-      {/each}
-
-    <defs>
-      <marker
-        id="stop-arrow"
-        viewBox="0 0 10 10"
-        refX="8"
-        refY="5"
-        markerWidth="7"
-        markerHeight="7"
-        orient="auto"
-        markerUnits="userSpaceOnUse"
-      >
-        <path class="arrow" d="M2 1 L8 5 L2 9" />
-      </marker>
-    </defs>
-
-    <!-- base line + elapsed portion -->
-    <!-- base line -->
-    <path bind:this={path} d={D} class="track {ready && !samplesLoaded ? "loading" : ""}" />
-
-    <!-- elapsed portion -->
-    {#if ready && samplesLoaded}
-      <path
-        d={D}
-        class="elapsed"
-        pathLength="1"
-        stroke-dasharray="1 2"
-        stroke-dashoffset={1 - prog.current}
-      />
+  <main class="stage">
+    {#if debug}
+      <TrackMonitor runtime={player.runtime} />
+    {:else if piece.visualizer}
+      <piece.visualizer visuals={player.visuals} />
     {/if}
+  </main>
 
+  <footer class="ui">
+    <!-- future footer elements go here, above or below the svg -->
+    <svg
+      class="arc"
+      viewBox="{VB.x} {VB.y} {VB.w} {VB.h}"
+      bind:clientWidth={svgWidth}
+      style="--scale: {scale}"
+      aria-label="playback progress"
+    >
+
+      <!-- stop points -->
+        {#each marks as m (m.beat)}
+          <g transform="translate({m.base.x} {m.base.y}) rotate({m.deg})">
+            <line
+              x1="0"
+              y1="0"
+              x2="0"
+              y2={-(tickTo - tickFrom)}
+              class="tick"
+              class:short={!m.showLabel || !samplesLoaded}
+            />
+          </g>
+
+          {#if m.showLabel && samplesLoaded}
+            <text
+              transform="translate({m.label.x} {m.label.y}) rotate({m.deg})"
+              class="mark"
+              class:move={labelFor(m.beat) === "move"}
+              role="button"
+              tabindex="0"
+              onclick={() => onMark(m.beat)}
+              onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onMark(m.beat)}
+            >
+              {labelFor(m.beat)}
+            </text>
+          {/if}
+        {/each}
+
+      <defs>
+        <marker
+          id="stop-arrow"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+          markerUnits="userSpaceOnUse"
+        >
+          <path class="arrow" d="M2 1 L8 5 L2 9" />
+        </marker>
+      </defs>
+
+      <!-- base line + elapsed portion -->
+      <!-- base line -->
+      <path bind:this={path} d={D} class="track {ready && !samplesLoaded ? "loading" : ""}" />
+
+      <!-- elapsed portion -->
+      {#if ready && samplesLoaded}
+        <path
+          d={D}
+          class="elapsed"
+          pathLength="1"
+          stroke-dasharray="1 2"
+          stroke-dashoffset={1 - prog.current}
+        />
+      {/if}
+
+      
+
+      <!-- beat counter, rotated with the tangent -->
+      {#if counter}
+        <text
+          transform="translate({counter.x} {counter.y}) rotate({counter.deg})"
+          class="beat"
+        >
+          {player.displayBeat}/{player.endBeat}
+        </text>
+      {/if}
+    </svg>
     
+    <div>
+      <button class="icon" aria-label="previous"
+        disabled={!playlist.hasPrev}
+        onclick={() => goto(playlist.prev())}>
+        <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
+          <path d="M10.7062 8.72003L3.28223 5.10402V4.04803L10.7062 0.400024V1.74402L4.73823 4.56002L10.7062 7.31203V8.72003Z" fill="currentColor"/>
+          <path d="M0 9.104V0H1.248V9.104H0Z" fill="currentColor"/>
+        </svg>
+      </button>
 
-    <!-- beat counter, rotated with the tangent -->
-    {#if counter}
-      <text
-        transform="translate({counter.x} {counter.y}) rotate({counter.deg})"
-        class="beat"
-      >
-        {player.displayBeat}/{player.endBeat}
-      </text>
-    {/if}
-  </svg>
-  
-  <div>
-    <button class="icon" aria-label="previous"
-      disabled={!playlist.hasPrev}
-      onclick={() => goto(playlist.prev())}>
-      <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
-        <path d="M10.7062 8.72003L3.28223 5.10402V4.04803L10.7062 0.400024V1.74402L4.73823 4.56002L10.7062 7.31203V8.72003Z" fill="currentColor"/>
-        <path d="M0 9.104V0H1.248V9.104H0Z" fill="currentColor"/>
-      </svg>
-    </button>
+      <p>{piece.name}</p>
 
-    <p>{piece.name}</p>
-
-    <button class="icon" aria-label="next"
-      onclick={() => goto(playlist.next())}>
-      <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
-        <path d="M-4.76837e-07 8.72003L7.424 5.10402V4.04803L-4.76837e-07 0.400024V1.74402L5.968 4.56002L-4.76837e-07 7.31203V8.72003Z" fill="currentColor"/>
-        <path d="M10.7062 9.104V0H9.45823V9.104H10.7062Z" fill="currentColor"/>
-      </svg>
-    </button>
-  </div>
-</footer>
+      <button class="icon" aria-label="next"
+        onclick={() => goto(playlist.next())}>
+        <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
+          <path d="M-4.76837e-07 8.72003L7.424 5.10402V4.04803L-4.76837e-07 0.400024V1.74402L5.968 4.56002L-4.76837e-07 7.31203V8.72003Z" fill="currentColor"/>
+          <path d="M10.7062 9.104V0H9.45823V9.104H10.7062Z" fill="currentColor"/>
+        </svg>
+      </button>
+    </div>
+  </footer>
+</div>
 
 <style>
+
+  .page {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 2 * var(--bodyPadding));
+
+  }
   
   header{
-
+    z-index: 2;
+    flex: none;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -302,20 +316,23 @@
     }
   }
 
+  .stage {
+    flex: 1;
+    min-height: 0;       /* lets it shrink instead of overflowing */
+    position: relative;  /* the visualizer's absolute inset: 0 fills this */
+  }
+
 
   /* footer: fills the screen width up to 25rem, centered at the bottom */
   .ui {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: var(--bodyPadding);
-    margin: 0 auto;
-    width: min(100%, 25rem);
+    z-index: 2;
+    flex: none;
     box-sizing: border-box;
+    width: min(100%, 25rem);
+    margin: 0 auto;
     padding: 0 1rem;
     display: flex;
     flex-direction: column;
-    gap: 0rem;
 
     > div{
       display: flex;

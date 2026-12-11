@@ -41,8 +41,8 @@ export class Player<T extends TracksMap> {
       this.trackLoaded[name] = false;
     }
 
-    console.log('seed', seed);
-    console.log('stop points', this.built.sched.stops);
+    //console.log('seed', seed);
+    //console.log('stop points', this.built.sched.stops);
   }
 
   get rng() { return this.built.rng; }
@@ -121,7 +121,7 @@ export class Player<T extends TracksMap> {
   // ---------------------------------------------------------------------------
 
   private tick(t: number) {
-    console.log("tick", this.beat + 1, (t - Tone.now()).toFixed(3));
+    //console.log("tick", this.beat + 1, (t - Tone.now()).toFixed(3));
 
     const b = ++this.beat;
     const first = b === this.resumeBeat; // first tick after play()
@@ -153,7 +153,7 @@ export class Player<T extends TracksMap> {
     }
 
     const g = this.graph!;
-    console.log("mix", b, g.nodes[this.names[0]].channel.gain.value, g.masterEq.low.value, g.masterEq.mid.value, g.masterEq.high.value);
+    //console.log("mix", b, g.nodes[this.names[0]].channel.gain.value, g.masterEq.low.value, g.masterEq.mid.value, g.masterEq.high.value);
   }
 
   /**

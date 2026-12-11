@@ -9,9 +9,13 @@ import { compoundValue, unit, type Point, type Rng } from "$lib/engine";
 
 // ---- types ------------------------------------------------------------------------------
 
+export type Drum = "k" | "s" | "h";
+
 /** everything a gesture needs to know about one step */
 export type Chars = {
   sample: number;
+  /** which drum this is. Every hit and ghost reports it to the visualizer */
+  letter: Drum;
   gain: { value: number; min: number };
   /** where the path is at this step */
   anchor: Point;
@@ -24,13 +28,15 @@ export type Hit = {
   kind: "hit";
   name: string;
   sample: number;
+  letter: Drum;
   gain: number;
   delay: number;
   x: number;
   y: number;
+  /** marks a strong hit: the drum letter ("k" | "s" | "h"). Sends "xk" / "xs" / "xh" */
   message?: string;
 };
-export type Ghost = { kind: "ghost"; delay: number; x: number; y: number };
+export type Ghost = { kind: "ghost"; letter: Drum; delay: number; x: number; y: number };
 /** a step in a sequence: a hit, a ghost, silence, or a nested group of them */
 export type Node = Hit | Ghost | null | Node[];
 
@@ -39,14 +45,38 @@ export type Node = Hit | Ghost | null | Node[];
 const GHOST_WINDOW = 1 / 4;      // ghosts land within the first quarter of a step
 const RANDOM_SLOTS = 32;         // a random() gesture lives in one step split into this many slots
 
+// ghosts pick a random gain in this range, so the visualizer gets the midpoint
+const GHOST_GAIN_MIN = 0.05;
+const GHOST_GAIN_MAX = 0.15;
+
 // voice: the anchor's x slides the offset inside a base sample, y slides the duration
 const VOICE_OFFSET_MAX = 0.5;    // x = 0 -> base + 0.5, x = 1 -> base + 0
 const VOICE_DURATION_MIN = 0.08; // y = 0
-const VOICE_DURATION_MAX = 0.5;   // y = 1
+const VOICE_DURATION_MAX = 0.5;  // y = 1
 
 // ---- small helpers ----------------------------------------------------------------------
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
+
+/** 0.1 -> "0.1", 0.5 -> "0.5", 1 -> "1" (max 2 decimals, no trailing zeros) */
+const fmt = (n: number) => String(Math.round(n * 100) / 100);
+
+/** "k" + (0.1, 0.1) -> "k0.1x0.1y" */
+const withCoords = (letter: string, x: number, y: number) =>
+  `${letter}${fmt(x)}x${fmt(y)}y`;
+
+/**
+ * Visualizer messages for one hit, space separated:
+ *   every hit     -> "k0.93"
+ *   strong hit    -> "xk k0.93"
+ */
+function hitMessage(letter: Drum, gain: number, strong?: string): string {
+  const out: string[] = [];
+  if (strong) out.push(`x${strong.charAt(0).toLowerCase()}`);
+  out.push(`${letter}${fmt(clamp01(gain))}`);
+  return out.join(" ");
+}
 
 /** a value between a and b, pulled toward a. higher `power` = stronger pull */
 const biased = (a: number, b: number, power: number, rng: Rng) =>
@@ -81,6 +111,7 @@ export const hit = (
   kind: "hit",
   name,
   sample: c.sample,
+  letter: c.letter,
   gain,
   delay,
   x: at.x,
@@ -90,7 +121,7 @@ export const hit = (
 
 export const ghost = (c: Chars, delay: number, rng: Rng): Ghost => {
   const at = wander(c, 0.5, rng);
-  return { kind: "ghost", delay, x: at.x, y: at.y };
+  return { kind: "ghost", letter: c.letter, delay, x: at.x, y: at.y };
 };
 
 // ---- nodes -> schema ----------------------------------------------------------------------
@@ -107,23 +138,26 @@ export function finalize(node: Node, shift: Point = { x: 0, y: 0 }): any {
     return {
       name: ".",
       sample: 0,
-      gainMin: 0.05, gainMax: 0.15,
+      gainMin: GHOST_GAIN_MIN, gainMax: GHOST_GAIN_MAX,
       delay: node.delay,
       offset: compoundValue(node.x + shift.x, node.y + shift.y),
       duration: 1,
       attack: 0.01,
+      message: hitMessage(node.letter, (GHOST_GAIN_MIN + GHOST_GAIN_MAX) / 2),
     };
   }
+  const x = node.x + shift.x;
+  const y = node.y + shift.y;
 
   return {
     name: node.name,
     sample: node.sample,
     gain: node.gain,
     delay: node.delay,
-    offset: compoundValue(node.x + shift.x, node.y + shift.y),
+    offset: compoundValue(x, y),
     duration: 1,
     attack: 0,
-    ...(node.message ? { message: node.message } : {}),
+    message: hitMessage(node.letter, node.gain, node.message),
   };
 }
 
@@ -136,18 +170,20 @@ export function finalize(node: Node, shift: Point = { x: 0, y: 0 }): any {
  *   y: 0 -> 0.125 duration, 1 -> 0.5
  */
 
-const VOICE_LETTERS = ["e", "i", "a", "o", "q", "n", "u"];
+const VOICE_LETTERS = ["e", "i", "a", "o", "k", "n", "u"];
 
 export function voiceHit(base: number, anchor: Point) {
+  const x = unit(anchor.x);
+  const y = unit(anchor.y);
   return {
     name: "V",
     sample: 0,
     gain: 1,
     delay: 0,
-    offset: base + VOICE_OFFSET_MAX * (1 - unit(anchor.x)),
-    duration: lerp(VOICE_DURATION_MIN, VOICE_DURATION_MAX, unit(anchor.y)),
+    offset: base + VOICE_OFFSET_MAX * (1 - x),
+    duration: lerp(VOICE_DURATION_MIN, VOICE_DURATION_MAX, y),
     probability: 1,
-    message: VOICE_LETTERS[base]
+    message: withCoords(VOICE_LETTERS[base], x, y),
   };
 }
 

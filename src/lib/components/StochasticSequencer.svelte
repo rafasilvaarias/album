@@ -23,6 +23,12 @@
   type Sequence = (Sample | null | Sequence)[];
   type QueueItem = { sample: Sample; time: number; duration: number };
 
+  type VisualWindow = {
+    end: number;
+  };
+
+  let visualWindow: VisualWindow | undefined;
+
   const FIELDS = [
     "probability", "gain", "delay", "offset",
     "duration", "attack", "decay"
@@ -175,7 +181,17 @@
   }
 
   function scheduleQueue(q: QueueItem[], at: number, sequenceEnd: number) {
-    console.log("queue", q.length, (at - Tone.now()).toFixed(3), q[0]?.time - at);
+    //console.log("queue", q.length, (at - Tone.now()).toFixed(3), q[0]?.time - at);
+
+    if (visualWindow) {
+      visualWindow.end = Math.min(visualWindow.end, at);
+    }
+
+    const thisVisualWindow: VisualWindow = {
+      end: sequenceEnd,
+    };
+
+    visualWindow = thisVisualWindow;
 
     samples.forEach((p) => p.stop(at));
 
@@ -206,7 +222,13 @@
       // visualizer message: fires at the frame closest to when the sample is heard
       if (sample.message) {
         const info = sample.message;
-        Draw.schedule(() => onMessage?.({ info, time: startTime }), startTime);
+
+        Draw.schedule(() => {
+          // Only emit if this event is still inside its audio playback window.
+          if (startTime < thisVisualWindow.end) {
+            onMessage?.({ info, time: startTime });
+          }
+        }, startTime);
       }
 
       let attack = resolveRange(sample.attack, sample.attackMin, sample.attackMax) ?? 0.001;
@@ -298,6 +320,10 @@
   }
 
   function hardStop() {
+    if (visualWindow) {
+      visualWindow.end = Math.min(visualWindow.end, Tone.now());
+    }
+
     samples.forEach((p) => p.stop());
     Draw.cancel();
     queue = [];

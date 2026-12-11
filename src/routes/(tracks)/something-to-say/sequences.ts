@@ -5,7 +5,7 @@ import {
 import type { Plan } from "./plan";
 import {
   finalize, single, syncopated, multi, roll, random, voiceHit,
-  type Chars, type Node,
+  type Chars, type Node, type Drum,
 } from "./gestures";
 
 export type ASectionName = "maximalist" | "minimalist" | "tandem" | "disjointed" | "repetition" | "transition";
@@ -19,6 +19,9 @@ const META_SEQUENCE_START = 1;
 
 type Role = "kick" | "snare" | "hiHat";
 const ROLES: Role[] = ["kick", "snare", "hiHat"];
+
+/** the letter each role sends to the visualizer */
+const LETTER: Record<Role, Drum> = { kick: "k", snare: "s", hiHat: "h" };
 
 // strong hits (the hiHat has none: its rolls use `upTo` instead of `toNextStrong`)
 type StrongRole = "kick" | "snare";
@@ -80,6 +83,26 @@ function perBar(
   return out;
 }
 
+/** tags every hit inside the node as a strong hit of this role ("xk" / "xs") */
+function markHits(node: Node, role: Role) {
+  if (node === null) return;
+
+  if (Array.isArray(node)) {
+    node.forEach((n) => markHits(n, role));
+    return;
+  }
+
+  if (node.kind === "hit") {
+    node.message = LETTER[role];
+  }
+}
+
+function cloneNode(node: Node): Node {
+  if (node === null) return null;
+  if (Array.isArray(node)) return node.map(cloneNode);
+  return { ...node };
+}
+
 // ---- step-based roles: one profile per role + one shared bar loop -------------------------
 
 type StepType = "single" | "multi" | "roll" | "none" | "syncopated" | "random";
@@ -118,6 +141,7 @@ function renderRoleBar(ctx: RenderCtx, role: Role, profile: RoleProfile, barStar
     const { gain, minGain, type, density } = profile.steps(j, rng);
     const chars: Chars = {
       sample: 0,
+      letter: LETTER[role],
       gain: { value: gain, min: minGain },
       ...pathAt(ctx, role, barStart + j),
       density: density ?? profile.density,
@@ -158,7 +182,7 @@ function renderRoleBar(ctx: RenderCtx, role: Role, profile: RoleProfile, barStar
               node[0].forEach((n) => {
                 if (n !== null && !Array.isArray(n) &&
                     n.kind === "hit" && n.delay < 1) {
-                  n.message = role;
+                  n.message = LETTER[role];
                 }
               });
             }
@@ -194,6 +218,7 @@ const scatterBar = (role: Role): BarFn => (ctx, barStart) => {
   const { rng } = ctx;
   const chars: Chars = {
     sample: 0,
+    letter: LETTER[role],
     gain: { value: 1, min: 0.5 },
     ...pathAt(ctx, role, barStart),
     density: rng.range(0.1, 0.5),
@@ -399,6 +424,7 @@ function renderTransition(ctx: RenderCtx, section: ASection): Rendered {
     const anchor = anchorAt(ctx, role, section.start);
     const chars: Chars = {
       sample: 0,
+      letter: LETTER[role],
       gain: { value: 1, min: 0 },
       anchor,
       drift: { x: -anchor.x, y: -anchor.y },
@@ -433,6 +459,7 @@ function renderTandem(ctx: RenderCtx, section: ASection): Rendered {
       const stepsToStrong = (strongHits.find((s) => s > j) ?? BAR) - j;
       const charsFor = (role: Role): Chars => ({
         sample: 0,
+        letter: LETTER[role],
         gain: { value: 1, min: 0 },
         ...pathAt(ctx, role, barStart + j),
         density: 0,
@@ -448,8 +475,9 @@ function renderTandem(ctx: RenderCtx, section: ASection): Rendered {
       parts.forEach((length, k) => {
         const inverted = !unison && (!split || k === 1);
         const kickRoll = roll(kickChars, length, inverted, rng);
+        // in unison the snare copies the kick's roll, so its hits must carry the snare letter
         const snareRoll = unison
-          ? kickRoll.map((step) => cloneNode(step) as Node[])
+          ? kickRoll.map((step) => retag(cloneNode(step) as Node[], "s"))
           : roll(snareChars, length, inverted, rng);
 
         if (isStrong("kick", j)) {
@@ -471,6 +499,13 @@ function renderTandem(ctx: RenderCtx, section: ASection): Rendered {
     const hiHat = renderRoleBar(ctx, "hiHat", tandemHiHat, barStart);
     return { kick, snare, hiHat };
   });
+}
+
+/** sets the drum letter on every hit / ghost inside the node (used when a track copies another) */
+function retag(node: Node, letter: Drum): Node {
+  if (node === null) return null;
+  if (Array.isArray(node)) return node.map((n) => retag(n, letter));
+  return { ...node, letter, ...(node.kind === "hit" ? { message: undefined } : {}) };
 }
 
 /**
@@ -690,23 +725,4 @@ export function renderVoiceSequences(plan: Plan, rng: Rng) {
 export function renderSequences(plan: Plan, rng: Rng) {
   renderDrumSequences(plan, rng);
   renderVoiceSequences(plan, rng);
-}
-
-function markHits(node: Node, message: string) {
-  if (node === null) return;
-
-  if (Array.isArray(node)) {
-    node.forEach((n) => markHits(n, message));
-    return;
-  }
-
-  if (node.kind === "hit") {
-    node.message = message;
-  }
-}
-
-function cloneNode(node: Node): Node {
-  if (node === null) return null;
-  if (Array.isArray(node)) return node.map(cloneNode);
-  return { ...node };
 }

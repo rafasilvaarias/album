@@ -1,146 +1,175 @@
-
 <script lang="ts">
   import { onMount } from "svelte";
   import type { VisualMessage } from "$lib/engine/visualizer";
 
-  type Glow = {
-    id: number;
-    x: number;
-    y: number;
-    color: "kick" | "snare";
-  };
-
   let { visuals }: { visuals: { subscribe: (fn: (m: VisualMessage) => void) => () => void } } = $props();
 
-  let glows = $state<Glow[]>([]);
+  // ---- tuning (all sizes are fractions of min(width, height)) -------------------
+  const LETTER_SIZE = 1;
+  const HIT_MS = 65;
+  const GLOW_PEAK = 0.3;   // strong-hit circle opacity, whatever the value
+  const LETTER_MS_MIN = 20;
+  const LETTER_MS_MAX = 200;
+  const EASE = "cubic-bezier(0.65, 0, 0.35, 1)"; // cubic in-out
+
+  const DRUMS = ["k", "s", "h"] as const;
+
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
+
+  // size of the visualizer, bound to its element
+  let w = $state(0);
+  let h = $state(0);
+  const min = $derived(Math.min(w, h));
+
+  type Letter = { id: number; value: string; ms: number };
+
+  let letters = $state<Letter[]>([]);
   let nextId = 0;
 
-  function addGlow(message: VisualMessage) {
-    if (message.info === "kick" || message.info === "snare") {
-      glows.push({
-        id: nextId++,
-        x: 8 + Math.random() * 84,
-        y: 8 + Math.random() * 84,
-        color: message.info,
-      });
-      return;
-    }
+  // persistent elements: one letter and one glow per drum, always in the DOM
+  const wordEls: Record<string, HTMLElement> = {};
+  const glowEls: Record<string, HTMLElement> = {};
+  const wordAnims: Record<string, Animation | undefined> = {};
+  const glowAnims: Record<string, Animation | undefined> = {};
 
-    letters.push({
-      id: nextLetterId++,
-      value: message.info,
+  // restart: cancel whatever is running, then play `from` -> 0 again
+  function flash(el: HTMLElement, from: number, prev?: Animation): Animation {
+    prev?.cancel();
+    return el.animate([{ opacity: from }, { opacity: 0 }], {
+      duration: HIT_MS,
+      easing: EASE,
+      fill: "none", // afterwards falls back to the CSS default (opacity 0)
     });
   }
 
-  function removeGlow(id: number) {
-    glows = glows.filter((glow) => glow.id !== id);
+  const num = String.raw`(-?\d*\.?\d+)`;
+  const STRONG = /^x([ksh])$/i;                              // "xk"        strong hit (circle)
+  const HIT = new RegExp(`^([ksh])${num}$`, "i");             // "k0.93"     any hit + gain (letter)
+  const VOICE = new RegExp(`^([a-z]+)${num}x${num}y$`, "i");  // "e0.1x0.1y" voice letter
+
+  function handle(token: string) {
+    let m = STRONG.exec(token);
+    if (m) {
+      const d = m[1].toLowerCase();
+      if (glowEls[d]) glowAnims[d] = flash(glowEls[d], GLOW_PEAK, glowAnims[d]);
+      return;
+    }
+
+    m = HIT.exec(token);
+    if (m) {
+      const d = m[1].toLowerCase();
+      const value = clamp01(parseFloat(m[2]));
+
+      if (wordEls[d]) {
+        wordEls[d].textContent = value < 0.65 ? d : d.toUpperCase();
+        wordAnims[d] = flash(wordEls[d], value, wordAnims[d]);
+      }
+      return;
+    }
+
+    m = VOICE.exec(token);
+    if (m) {
+      letters.push({
+        id: nextId++,
+        value: m[1].toLowerCase(),
+        ms: lerp(LETTER_MS_MIN, LETTER_MS_MAX, parseFloat(m[3])),
+      });
+    }
   }
 
-  onMount(() => visuals.subscribe(addGlow));
-
-  type LetterFlash = {
-    id: number;
-    value: string;
-  };
-
-  let letters = $state<LetterFlash[]>([]);
-  let nextLetterId = 0;
-
-  function removeLetter(id: number) {
-    letters = letters.filter((letter) => letter.id !== id);
+  function onMessage(message: VisualMessage) {
+    console.log("visual message:", message);
+    // a hit can carry several messages separated by spaces, e.g. "xk k0.93"
+    for (const token of message.info.trim().split(/\s+/)) handle(token);
   }
+
+  const removeLetter = (id: number) => (letters = letters.filter((l) => l.id !== id));
+
+  onMount(() => visuals.subscribe(onMessage));
 </script>
 
-<div class="visualizer">
-  {#each glows as glow (glow.id)}
-    <div
-      class="glow"
-      class:kick={glow.color === "kick"}
-      class:snare={glow.color === "snare"}
-      style={`left: ${glow.x}%; top: ${glow.y}%`}
-      onanimationend={() => removeGlow(glow.id)}
-    ></div>
-  {/each}
+<div class="visualizer" bind:clientWidth={w} bind:clientHeight={h}>
+  <div class="words">
+    {#each DRUMS as d (d)}
+      <div class="slot">
+        <div class="glow" bind:this={glowEls[d]}></div>
+        <span class="word" bind:this={wordEls[d]}>{d.toUpperCase()}</span>
+      </div>
+    {/each}
+  </div>
 
-  {#each letters as letter (letter.id)}
+  {#each letters as l (l.id)}
     <div
       class="letter"
-      onanimationend={() => removeLetter(letter.id)}
+      style="font-size: {LETTER_SIZE * min}px; animation-duration: {l.ms}ms"
+      onanimationend={() => removeLetter(l.id)}
     >
-      {letter.value}
+      {l.value}
     </div>
   {/each}
 </div>
 
 <style>
   .visualizer {
-    position: fixed;
+    position: absolute;
     inset: 0;
-    overflow: hidden;
     pointer-events: none;
-    z-index: 10;
+    filter:
+      drop-shadow(0 0 4px rgba(255, 255, 255, 0.3))
+      drop-shadow(0 0 14px rgba(255, 255, 255, 0.5));
+  }
+
+  .words {
+    font-size: 1rem;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+  }
+
+  .slot {
+    position: relative;
+    display: grid;
+    place-items: center;
   }
 
   .glow {
     position: absolute;
-    width: 22rem;
-    height: 22rem;
+    left: 50%;
+    top: 50%;
+    width: 6rem;
+    height: 6rem;
+    translate: -50% -50%;
     border-radius: 50%;
-    transform: translate(-50%, -50%);
-    opacity: 0;
-    animation: fade-out 200ms ease-out forwards;
-    pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+    opacity: 0; /* default: invisible */
   }
 
-  .glow.kick {
-    background: radial-gradient(
-      circle,
-      rgba(190, 255, 190, 0.2) 0%,
-      rgba(205, 255, 205, 0.1) 30%,
-      transparent 72%
-    );
-  }
-
-  .glow.snare {
-    background: radial-gradient(
-      circle,
-      rgba(190, 225, 255, 0.2) 0%,
-      rgba(205, 235, 255, 0.1) 30%,
-      transparent 72%
-    );
+  .word {
+    position: relative; /* above the glow */
+    font-family: "Aujournuit", serif;
+    color: white;
+    line-height: 1;
+    opacity: 0; /* default: invisible */
   }
 
   .letter {
+    font-family: "Aujournuit", serif;
     position: absolute;
     left: 50%;
     top: 50%;
+    translate: -50% -50%;
     color: white;
-    font-size: 20rem;
-    font-weight: 600;
-    pointer-events: none;
-    transform-origin: center;
-    animation: fade-out2 200ms ease-out forwards;
+    line-height: 1;
+    opacity: 0;
+    animation: letter-out ease-out forwards;
   }
 
-  @keyframes fade-out {
-    0% {
-      opacity: 0.4;
-      scale: 1;
-    }
-    100% {
-      opacity: 0;
-      scale: 1.2;
-    }
-  }
-
-  @keyframes fade-out2 {
-    0% {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
-    }
-    100% {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.9);
-    }
+  @keyframes letter-out {
+    from { opacity: 1; scale: 1; }
+    to   { opacity: 0; scale: 0.99; }
   }
 </style>
