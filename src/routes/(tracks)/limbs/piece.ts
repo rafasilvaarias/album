@@ -4,7 +4,7 @@ import { makePlan } from "./plan";
 import { sections } from "./sections";
 
 export const piece = definePiece({
-  name: "7 Limbs Stitched",
+  name: "Synced Limbs",
   bpm: 167,
   subdivision: 2,
   tracks,

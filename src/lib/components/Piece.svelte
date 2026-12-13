@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends TracksMap">
   import { onMount, onDestroy } from "svelte";
   import { Tween } from "svelte/motion";
-  import { cubicInOut, linear } from "svelte/easing";
+  import { cubicInOut } from "svelte/easing";
   import StochasticSequencer from "./StochasticSequencer.svelte";
   import TrackMonitor from "./TrackMonitor.svelte";
   import { Player } from "$lib/engine/player.svelte";
@@ -10,6 +10,12 @@
   import { page } from "$app/state";
   import { untrack } from "svelte";
   import { playlist } from "$lib/engine/playlist.svelte";
+  import Tooltip from "./Tooltip.svelte";
+  import Modal from "./Modal.svelte";
+  import NameVersion from "./NameVersion.svelte";
+
+  let leaveOpen = $state(false);
+  let nameOpen = $state(false);
 
   let debug = false;
 
@@ -21,7 +27,15 @@
   let autoplay = playlist.playing; // true when arriving via a button or auto-advance
 
   const player = new Player(piece, seed ?? playlist.seed);
-  player.onEnd = () => goto(playlist.next());
+  player.onEnd = () => {
+    // end of an undiscovered full play: must name the version before leaving
+    if (!playlist.discovered && playlist.isLast) {
+      playlist.setPlaying(false);
+      nameOpen = true;
+      return;
+    }
+    goto(playlist.next());
+  };
 
   // resume at the saved stop point (after a reload)
   const saved = playlist.progress.stopPoint;
@@ -50,12 +64,10 @@
   const scale = $derived(Math.max(svgWidth, 1) / VB.w);
 
   // ---- spacing knobs -------------------------------------------------------
-  // Geometry (viewBox units, shrinks/grows with the arch). Measured from the bar's edge.
   const HALF_BAR   = 2.5;
   const TICK_BELOW = 0;  // tick sticking out under the bar
   const TICK_ABOVE = 16; // tick reaching above the bar (arrow tip)
 
-  // Text gaps (real pixels, stay constant because the text is a constant 1rem)
   const LABEL_GAP_PX   = 6;  // arrow tip -> pause/play/move text
   const COUNTER_GAP_PX = 16; // lowest tick point -> beat counter
 
@@ -111,6 +123,10 @@
     return best;
   });
 
+  // undiscovered: only stops behind the furthest progress (or the current one) can be used
+  const unlocked = (beat: number) =>
+    beat <= activeStop.beat || playlist.canMoveTo(myIndex, beat);
+
   const samplesLoaded = $derived(
     player.names.every((name) => player.trackLoaded[name])
   );
@@ -139,7 +155,8 @@
             deg: p.deg,
             base: off(p, tickFrom),
             label: off(p, labelAt),
-            showLabel: !player.playing || s.beat === activeStop.beat,
+            showLabel:
+              (!player.playing || s.beat === activeStop.beat) && unlocked(s.beat),
           };
         })
       : []
@@ -151,9 +168,37 @@
   }
 
   async function onMark(beat: number) {
+    if (!unlocked(beat)) return;
     if (!player.playing && beat === player.resumeBeat) await player.play();
     else player.stopAt(beat);
     playlist.setPlaying(player.playing);
+  }
+
+  // ---- leaving -------------------------------------------------------------
+  function onBack(e: MouseEvent) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (!playlist.discovered) {
+      leaveOpen = true; // undiscovered: ask first
+      return;
+    }
+    leave();
+  }
+
+  function leave() {
+    leaveOpen = false;
+    const to = playlist.backLink; // read before clearing
+    player.destroy();
+    playlist.clear();
+    goto(to);
+  }
+
+  function finishNaming() {
+    const to = playlist.endLink; // /archive#seed, read before clearing
+    player.destroy();
+    playlist.clear();
+    nameOpen = false;
+    goto(to, { invalidateAll: true }); // reload archive data so the new version shows up
   }
 </script>
 
@@ -179,7 +224,8 @@
 <div class="page">
 
   <header>
-    <h1>undefined</h1>
+    <a class="back hoverUnderline" href={playlist.backLink} onclick={onBack}>back</a>
+    <h1>{playlist.displayName}</h1>
     <h2>#{player.seed}</h2>
   </header>
 
@@ -192,7 +238,6 @@
   </main>
 
   <footer class="ui">
-    <!-- future footer elements go here, above or below the svg -->
     <svg
       class="arc"
       viewBox="{VB.x} {VB.y} {VB.w} {VB.h}"
@@ -202,32 +247,32 @@
     >
 
       <!-- stop points -->
-        {#each marks as m (m.beat)}
-          <g transform="translate({m.base.x} {m.base.y}) rotate({m.deg})">
-            <line
-              x1="0"
-              y1="0"
-              x2="0"
-              y2={-(tickTo - tickFrom)}
-              class="tick"
-              class:short={!m.showLabel || !samplesLoaded}
-            />
-          </g>
+      {#each marks as m (m.beat)}
+        <g transform="translate({m.base.x} {m.base.y}) rotate({m.deg})">
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2={-(tickTo - tickFrom)}
+            class="tick"
+            class:short={!m.showLabel || !samplesLoaded}
+          />
+        </g>
 
-          {#if m.showLabel && samplesLoaded}
-            <text
-              transform="translate({m.label.x} {m.label.y}) rotate({m.deg})"
-              class="mark"
-              class:move={labelFor(m.beat) === "move"}
-              role="button"
-              tabindex="0"
-              onclick={() => onMark(m.beat)}
-              onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onMark(m.beat)}
-            >
-              {labelFor(m.beat)}
-            </text>
-          {/if}
-        {/each}
+        {#if m.showLabel && samplesLoaded}
+          <text
+            transform="translate({m.label.x} {m.label.y}) rotate({m.deg})"
+            class="mark"
+            class:move={labelFor(m.beat) === "move"}
+            role="button"
+            tabindex="0"
+            onclick={() => onMark(m.beat)}
+            onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onMark(m.beat)}
+          >
+            {labelFor(m.beat)}
+          </text>
+        {/if}
+      {/each}
 
       <defs>
         <marker
@@ -244,9 +289,8 @@
         </marker>
       </defs>
 
-      <!-- base line + elapsed portion -->
       <!-- base line -->
-      <path bind:this={path} d={D} class="track {ready && !samplesLoaded ? "loading" : ""}" />
+      <path bind:this={path} d={D} class="track {ready && !samplesLoaded ? 'loading' : ''}" />
 
       <!-- elapsed portion -->
       {#if ready && samplesLoaded}
@@ -259,8 +303,6 @@
         />
       {/if}
 
-      
-
       <!-- beat counter, rotated with the tangent -->
       {#if counter}
         <text
@@ -271,49 +313,86 @@
         </text>
       {/if}
     </svg>
-    
+
     <div>
-      <button class="icon" aria-label="previous"
-        disabled={!playlist.hasPrev}
-        onclick={() => goto(playlist.prev())}>
-        <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
-          <path d="M10.7062 8.72003L3.28223 5.10402V4.04803L10.7062 0.400024V1.74402L4.73823 4.56002L10.7062 7.31203V8.72003Z" fill="currentColor"/>
-          <path d="M0 9.104V0H1.248V9.104H0Z" fill="currentColor"/>
-        </svg>
-      </button>
+      {#if playlist.hasPrev}
+        <Tooltip text={playlist.prevName ?? ""} offset={0.5}>
+          <button class="icon" aria-label="previous"
+            onclick={() => goto(playlist.prev())}>
+            <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
+              <path d="M10.7062 8.72003L3.28223 5.10402V4.04803L10.7062 0.400024V1.74402L4.73823 4.56002L10.7062 7.31203V8.72003Z" fill="currentColor"/>
+              <path d="M0 9.104V0H1.248V9.104H0Z" fill="currentColor"/>
+            </svg>
+          </button>
+        </Tooltip>
+      {:else}
+        <button class="icon" aria-label="previous" disabled>
+          <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
+            <path d="M10.7062 8.72003L3.28223 5.10402V4.04803L10.7062 0.400024V1.74402L4.73823 4.56002L10.7062 7.31203V8.72003Z" fill="currentColor"/>
+            <path d="M0 9.104V0H1.248V9.104H0Z" fill="currentColor"/>
+          </svg>
+        </button>
+      {/if}
 
       <p>{piece.name}</p>
 
-      <button class="icon" aria-label="next"
-        onclick={() => goto(playlist.next())}>
-        <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
-          <path d="M-4.76837e-07 8.72003L7.424 5.10402V4.04803L-4.76837e-07 0.400024V1.74402L5.968 4.56002L-4.76837e-07 7.31203V8.72003Z" fill="currentColor"/>
-          <path d="M10.7062 9.104V0H9.45823V9.104H10.7062Z" fill="currentColor"/>
-        </svg>
-      </button>
+      {#if playlist.canNext}
+        <Tooltip text={playlist.nextName ?? "End"} offset={0.5}>
+          <button class="icon" aria-label="next" onclick={() => goto(playlist.next())}>
+            <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
+              <path d="M-4.76837e-07 8.72003L7.424 5.10402V4.04803L-4.76837e-07 0.400024V1.74402L5.968 4.56002L-4.76837e-07 7.31203V8.72003Z" fill="currentColor"/>
+              <path d="M10.7062 9.104V0H9.45823V9.104H10.7062Z" fill="currentColor"/>
+            </svg>
+          </button>
+        </Tooltip>
+      {:else}
+        <button class="icon" aria-label="next" disabled>
+          <svg class="glyph" viewBox="0 0 11 10" fill="none" aria-hidden="true">
+            <path d="M-4.76837e-07 8.72003L7.424 5.10402V4.04803L-4.76837e-07 0.400024V1.74402L5.968 4.56002L-4.76837e-07 7.31203V8.72003Z" fill="currentColor"/>
+            <path d="M10.7062 9.104V0H9.45823V9.104H10.7062Z" fill="currentColor"/>
+          </svg>
+        </button>
+      {/if}
     </div>
   </footer>
+
+  <Modal bind:open={leaveOpen} title="Are you sure?">
+    If you leave now the current progress in this version will be lost.
+    <br><br>
+    With 11.881.376 versions, it is rather unlikely you will hear this exact version again.
+    {#snippet actions()}
+      <button class="secondary hoverUnderline" onclick={() => (leaveOpen = false)}>Cancel</button>
+      <button class="danger" onclick={leave}>I understand, leave</button>
+    {/snippet}
+  </Modal>
+
+  <NameVersion bind:open={nameOpen} seed={player.seed} onsaved={finishNaming} />
 </div>
 
 <style>
-
   .page {
     display: flex;
     flex-direction: column;
     height: calc(100dvh - 2 * var(--bodyPadding));
-
   }
-  
-  header{
+
+  header {
     z-index: 2;
     flex: none;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
-    h2{
+    position: relative;
+    h2 {
       color: var(--offWhite);
     }
+  }
+
+  .back {
+    position: absolute;
+    top: 0;
+    left: 0;
   }
 
   .stage {
@@ -321,7 +400,6 @@
     min-height: 0;       /* lets it shrink instead of overflowing */
     position: relative;  /* the visualizer's absolute inset: 0 fills this */
   }
-
 
   /* footer: fills the screen width up to 25rem, centered at the bottom */
   .ui {
@@ -334,12 +412,12 @@
     display: flex;
     flex-direction: column;
 
-    > div{
+    > div {
       display: flex;
       flex-direction: row;
       justify-content: space-between;
 
-      > p{
+      > p {
         width: fit-content;
         margin: 0px;
       }
@@ -398,7 +476,7 @@
     vector-effect: non-scaling-stroke;
     transform-origin: 0 0;
     transform: scaleY(1);
-    transition: var(--quickTransition); /* cubic in-out */
+    transition: var(--quickTransition);
   }
   .tick.short {
     transform: scaleY(0.65); /* shrinks toward the bar */
@@ -437,6 +515,7 @@
   .mark:hover,
   .mark:focus-visible {
     text-decoration: underline;
+    text-underline-offset: 0.2rem;
   }
 
   .loading {
@@ -444,15 +523,8 @@
   }
 
   @keyframes loading {
-    0% {
-      stroke: var(--offBlack);
-    }
-    50% {
-      stroke: var(--gray);
-    }
-
-    100% {
-      stroke: var(--offBlack);
-    }
+    0%   { stroke: var(--offBlack); }
+    50%  { stroke: var(--gray); }
+    100% { stroke: var(--offBlack); }
   }
 </style>

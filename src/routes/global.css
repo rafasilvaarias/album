@@ -24,12 +24,17 @@
 
 :root {
   --black: #0a0a0a;
+  --black2: #111111;
+  --black3: #161616;
   --offBlack: #414141;
   --white: #d9d9d9;
   --offWhite: #868686;
   --gray: #646464;
 
   --font: "Ronzino", sans-serif;
+  --tSize3: 2.56rem;
+  --tSize2: 1.6rem;
+  --tSize15: 1.27rem;
   --tSize1: 1rem; /* 100% of the root size, 16px by default */
   --tSize05: 0.79rem;
   --tSize0: 0.625rem;
@@ -56,6 +61,12 @@ body {
 
 .underline{
     text-decoration: underline;
+    text-underline-offset: 0.2rem;
+}
+
+.hoverUnderline:hover{
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
 }
 
 h1,h2,h3,h4,h5,h6{
@@ -69,4 +80,16 @@ a:hover,
 a:active {
     text-decoration: none;
     color: inherit;
+}
+
+.shadow{
+  box-shadow: 4px 4px 4px 0px rgba(0,0,0,0.22), 6px 6px 15px 7px rgba(0,0,0,0.22);
+}
+
+.pointer{
+  cursor: pointer;
+}
+
+*{
+  font-family: var(--font);
 }
