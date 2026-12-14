@@ -29,6 +29,9 @@ import type { SectionName } from "./plan";
  *    that exact hit at a fast, regular, unchanging rate.
  *  - planBeatsWithLock (drums in section B): normal beats, then the first hit at or after
  *    `stuckBeats` before the end of the section locks the same way.
+ *
+ * Visualizer messages (only when `options.track` is set): every hit carries "<track><phase>",
+ * e.g. "1a" (track one, section A), "1l" (track one, locked cycle in A), "1b" (track one, section B).
  */
 
 export const RHYTHM_GRADIENT = [
@@ -42,7 +45,7 @@ type Pattern = number | null | Pattern[];
 
 /** what changes from track to track */
 export type BeatsOptions = {
-  /** index in the json's samples array */
+  /** index in the json samples array */
   sample?: number;
   /** hit name */
   name?: string;
@@ -52,6 +55,8 @@ export type BeatsOptions = {
   offsetRange?: readonly [number, number];
   /** how far start and end may be apart, as a fraction of the range (0..1); defaults to SPREAD */
   spread?: number;
+  /** 1-based track number; when set, every hit carries a visualizer message */
+  track?: number;
 };
 
 /** a segment plus the metaSequence (index in the track's "metaSequences") that plays it */
@@ -103,7 +108,15 @@ const round4 = (v: number) => Math.round(v * 10000) / 10000;
 type Pair = { from: number; to: number };
 
 /** a hit before its probability is known */
-type Hit = { name: string; sample: number; gain: number; offset: number; duration: number };
+type Hit = {
+  name: string;
+  sample: number;
+  gain: number;
+  offset: number;
+  duration: number;
+  /** visualizer message, e.g. "1a" */
+  message?: string;
+};
 type PlayedHit = Hit & { probability: number };
 
 /** decides what happens to a hit: keep it (with its probability) or drop it */
@@ -116,6 +129,7 @@ const withProbability = (hit: Hit, probability: number): PlayedHit => ({
   probability,
   offset: hit.offset,
   duration: hit.duration,
+  ...(hit.message ? { message: hit.message } : {}),
 });
 
 /** start anywhere in the range, end within `spread` of the range width from the start */
@@ -170,9 +184,11 @@ function writePattern(
 /**
  * Shared by both flavours: owns the travelling values and turns a beat number into a sequence.
  * `span` is the number of beats the travel is stretched over. The gate decides about each hit.
+ * `phase` is the visualizer phase of the hits this builder makes ("a" = section A, "b" = section B).
  */
-function makeBeatBuilder(rng: Rng, span: number, options: BeatsOptions) {
-  const { sample = 0, name = "ht", offsetRange = OFFSET_RANGE, spread = SPREAD } = options;
+function makeBeatBuilder(rng: Rng, span: number, options: BeatsOptions, phase: "a" | "b") {
+  const { sample = 0, name = "ht", offsetRange = OFFSET_RANGE, spread = SPREAD, track } = options;
+  const message = track ? `${track}${phase}` : undefined;
 
   const duration = makeTravel(rng, pickPair(rng, DURATION_RANGE, spread));
   const offset = makeTravel(rng, pickPair(rng, offsetRange, spread));
@@ -200,6 +216,7 @@ function makeBeatBuilder(rng: Rng, span: number, options: BeatsOptions) {
         gain: 1,
         offset: round4(clamp(baseOffset + weight * tangentOffset, offsetRange[0], offsetRange[1])),
         duration: round4(clamp(baseDuration + weight * tangentDuration, DURATION_RANGE[0], DURATION_RANGE[1])),
+        message,
       };
       return gate(hit, beat + position);
     };
@@ -234,7 +251,7 @@ export function planBeats(
   const beats = Math.floor(section.end - section.start);
   if (beats <= 0) return { sequences: [], order: [] };
 
-  const build = makeBeatBuilder(rng, beats, options);
+  const build = makeBeatBuilder(rng, beats, options, "b");
   const sequences: any[] = [];
 
   for (let beat = 0; beat < beats; beat++) {
@@ -273,9 +290,12 @@ type LockRules = {
  * really played. The lock beat keeps the hits before the locking hit and goes silent after it.
  * From the next beat on, the track plays the locked hit `divisions` times per beat, always the
  * same (one shared sequence). Returns only the beats up to the lock: use fillLocked to stretch it.
+ *
+ * Messages: hits before the lock carry "<track>a", the repeating locked hits carry "<track>l".
  */
 function planLock(rng: Rng, options: BeatsOptions, rules: LockRules): LockedBeats {
-  const build = makeBeatBuilder(rng, rules.span, options);
+  const build = makeBeatBuilder(rng, rules.span, options, "a");
+  const lockedMessage = options.track ? `${options.track}l` : undefined;
 
   const sequences: any[] = [];
   const order: number[] = [];
@@ -300,8 +320,14 @@ function planLock(rng: Rng, options: BeatsOptions, rules: LockRules): LockedBeat
     const locked = state.locked;
     if (locked) {
       const divisions = rules.divisions ?? rng.pick(LOCK_DIVISIONS);
-      // one step holding `divisions` identical hits: evenly spaced, nothing ever changes
-      sequences.push([Array.from({ length: divisions }, () => ({ ...locked }))]);
+      // one step holding `divisions` identical hits: evenly spaced, nothing ever changes.
+      // The repeating hits get their own message so the visualizer knows the cycle started.
+      sequences.push([
+        Array.from({ length: divisions }, () => ({
+          ...locked,
+          ...(lockedMessage ? { message: lockedMessage } : {}),
+        })),
+      ]);
       return { sequences, order, lockBeat: beat, lockedIndex: sequences.length - 1 };
     }
   }

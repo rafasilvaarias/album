@@ -224,7 +224,11 @@ export function makePlan(rng: Rng): Plan {
   const locked = {} as Record<TrackName, LockedBeats>;
   TRACK_NAMES.forEach((name, i) => {
     const probability = sparseProbability(rng);
-    locked[name] = planLockedBeats(rng, { sample: 0, name: "ht", probability }, divisions[i]);
+    locked[name] = planLockedBeats(
+      rng,
+      { sample: 0, name: "ht", probability, track: i + 1 },
+      divisions[i],
+    );
   });
 
   const locks = {} as Record<TrackName, number>;
@@ -245,18 +249,23 @@ export function makePlan(rng: Rng): Plan {
   const probability = planProbability(rng, b);
 
   const tracks = {} as Record<TrackName, Mutation[]>;
-  for (const name of TRACK_NAMES) {
-    tracks[name] = toMutations(
+  TRACK_NAMES.forEach((name, i) => {
+  tracks[name] = toMutations(
       [
         { segment: fillLocked(locked[name], aBeats), metaSequence: META_A },
         {
-          segment: planBeats(rng, b, { sample: 0, name: "ht", probability: probabilityFor(probability, name) }),
+          segment: planBeats(rng, b, {
+            sample: 0,
+            name: "ht",
+            probability: probabilityFor(probability, name),
+            track: i + 1,
+          }),
           metaSequence: META_B,
         },
       ],
       EXISTING_SEQUENCES,
     );
-  }
+  });
 
   const eq = planEq(rng, structure);
 

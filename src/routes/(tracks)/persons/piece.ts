@@ -2,6 +2,7 @@ import { definePiece } from "$lib/engine";
 import { tracks } from "./tracks";
 import { makePlan } from "./plan";
 import { sections } from "./sections";
+import visualizer from "./visualizer.svelte"
 
 export const piece = definePiece({
   name: "Persons",
@@ -9,6 +10,7 @@ export const piece = definePiece({
   subdivision: 1,
   tracks,
   plan: makePlan,
+  visualizer: visualizer,
 
   compose({ rng, sched, plan }) {
     const { structure } = plan;
