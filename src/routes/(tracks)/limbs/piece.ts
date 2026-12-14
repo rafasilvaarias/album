@@ -2,13 +2,15 @@ import { definePiece } from "$lib/engine";
 import { tracks } from "./tracks";
 import { makePlan } from "./plan";
 import { sections } from "./sections";
+import visualizer from "./visualizer.svelte";
 
 export const piece = definePiece({
-  name: "Synced Limbs",
+  name: "Perfect Limbs",
   bpm: 167,
   subdivision: 2,
   tracks,
   plan: makePlan,
+  visualizer: visualizer,
 
   compose({ rng, sched, plan }) {
     const { structure } = plan;

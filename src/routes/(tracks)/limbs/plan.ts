@@ -43,6 +43,7 @@ const CURVE_WOBBLE = 0.4;            // how far the epicycles pull the transitio
 type Token = "r" | "a" | null | Token[];
 
 type GamelanConfig = {
+  layer: 1 | 2;                      // which stickman this gamelan drives
   sample: number;                    // index in the json's samples array
   existingSequences: number;         // sequences already in the json; ours are added after them
   pattern: Token[];                  // the 12 steps of a sequence
@@ -66,16 +67,16 @@ const PATTERN_2: Token[] = [
 const MUTED_2 = [true, false, false, false, true, false, false, false, true, false, false, false];
 
 const GAMELAN: GamelanConfig = {
-  sample: 0, existingSequences: 1, pattern: PATTERN_1, mutedKeep: MUTED_1,
+  layer: 1, sample: 0, existingSequences: 1, pattern: PATTERN_1, mutedKeep: MUTED_1,
   decayMax: 1, durationStart: 1,
 };
 const GAMELAN2: GamelanConfig = {
-  sample: 0, existingSequences: 1, pattern: PATTERN_2, mutedKeep: MUTED_2,
+  layer: 2, sample: 0, existingSequences: 1, pattern: PATTERN_2, mutedKeep: MUTED_2,
   decayMax: 2, durationStart: 2,
 };
 
 type Hit = {
-  name: string; sample: number; gain: number; offset: number; duration: number; decay?: number;
+  name: string; sample: number; gain: number; offset: number; duration: number; decay?: number; message?: string;
 };
 type Slot = Hit | null | Slot[];
 type Voice = { path: ReturnType<typeof makeEpicycles>; offsets: number[]; gains: [number, number] };
@@ -162,16 +163,21 @@ function makeCurve(rng: Rng): (p: number) => number {
 
 /** x selects the hit, y slides the gain between the voice's two gains */
 function play(
-  voice: Voice, progress: number, sample: number, opts: HitOpts, fixedHit?: number,
+  voice: Voice, progress: number, sample: number, layer: number, opts: HitOpts, fixedHit?: number,
 ): Hit {
   const p = coordinates(progress, voice.path);
   const hitIndex = fixedHit ?? voice.offsets[slot(p.x, voice.offsets.length)];
   const [g0, g1] = voice.gains;
   const gain = round3(g0 + (g1 - g0) * unit(p.y));
+  const message =
+    `${layer}n${hitIndex}` +
+    (opts.decay === undefined ? "" : `d${opts.decay}`) +
+    (opts.duration === undefined ? "" : `u${opts.duration}`);
   return {
     name: "K", sample, gain, offset: hitIndex * HIT_SPACING,
     duration: opts.duration ?? HIT_DURATION,
     ...(opts.decay === undefined ? {} : { decay: opts.decay }),
+    message,
   };
 }
 
@@ -192,8 +198,8 @@ function buildBar(
     }
     const opts = optsAt(pos);
     return cell.kind === "r"
-      ? play(cell.voice, progress, cfg.sample, opts)
-      : play(aVoice, progress, cfg.sample, opts, aHitIndex);
+    ? play(cell.voice, progress, cfg.sample, cfg.layer, opts)
+    : play(aVoice, progress, cfg.sample, cfg.layer, opts, aHitIndex);
   };
 
   const sequence: Slot[] = [];

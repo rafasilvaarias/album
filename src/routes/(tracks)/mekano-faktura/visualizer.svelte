@@ -296,11 +296,6 @@
       {/each}
     </g>
   </svg>
-
-  <div class="emojis">
-    <span class="emoji" style="opacity: {breathingOp};">𖦹</span>
-    <span class="emoji" style="opacity: {machineOp};">⏣</span>
-  </div>
 </div>
 
 <style>

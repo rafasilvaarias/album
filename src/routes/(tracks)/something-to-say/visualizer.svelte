@@ -22,16 +22,15 @@
   let h = $state(0);
   const min = $derived(Math.min(w, h));
 
-  type Letter = { id: number; value: string; ms: number };
-
-  let letters = $state<Letter[]>([]);
-  let nextId = 0;
-
   // persistent elements: one letter and one glow per drum, always in the DOM
   const wordEls: Record<string, HTMLElement> = {};
   const glowEls: Record<string, HTMLElement> = {};
   const wordAnims: Record<string, Animation | undefined> = {};
   const glowAnims: Record<string, Animation | undefined> = {};
+
+  // persistent big voice letter: one element, text swapped + animation restarted
+  let voiceEl: HTMLElement;
+  let voiceAnim: Animation | undefined;
 
   // restart: cancel whatever is running, then play `from` -> 0 again
   function flash(el: HTMLElement, from: number, prev?: Animation): Animation {
@@ -41,6 +40,19 @@
       easing: EASE,
       fill: "none", // afterwards falls back to the CSS default (opacity 0)
     });
+  }
+
+  function flashVoice(value: string, ms: number) {
+    if (!voiceEl) return;
+    voiceEl.textContent = value;
+    voiceAnim?.cancel();
+    voiceAnim = voiceEl.animate(
+      [
+        { opacity: 1, scale: 1 },
+        { opacity: 0, scale: 0.99 },
+      ],
+      { duration: ms, easing: "ease-out", fill: "none" }
+    );
   }
 
   const num = String.raw`(-?\d*\.?\d+)`;
@@ -70,11 +82,10 @@
 
     m = VOICE.exec(token);
     if (m) {
-      letters.push({
-        id: nextId++,
-        value: m[1].toLowerCase(),
-        ms: lerp(LETTER_MS_MIN, LETTER_MS_MAX, parseFloat(m[3])),
-      });
+      flashVoice(
+        m[1].toLowerCase(),
+        lerp(LETTER_MS_MIN, LETTER_MS_MAX, parseFloat(m[3]))
+      );
     }
   }
 
@@ -83,8 +94,6 @@
     // a hit can carry several messages separated by spaces, e.g. "xk k0.93"
     for (const token of message.info.trim().split(/\s+/)) handle(token);
   }
-
-  const removeLetter = (id: number) => (letters = letters.filter((l) => l.id !== id));
 
   onMount(() => visuals.subscribe(onMessage));
 </script>
@@ -99,15 +108,11 @@
     {/each}
   </div>
 
-  {#each letters as l (l.id)}
-    <div
-      class="letter"
-      style="font-size: {LETTER_SIZE * min}px; animation-duration: {l.ms}ms"
-      onanimationend={() => removeLetter(l.id)}
-    >
-      {l.value}
-    </div>
-  {/each}
+  <div
+    class="letter"
+    bind:this={voiceEl}
+    style="font-size: {LETTER_SIZE * min}px"
+  ></div>
 </div>
 
 <style>
@@ -134,6 +139,7 @@
     position: relative;
     display: grid;
     place-items: center;
+    width: 2rem; /* fixed box: wider than the widest glyph so case changes don't shift neighbors */
   }
 
   .glow {
@@ -153,6 +159,7 @@
     font-family: "Aujournuit", serif;
     color: white;
     line-height: 1;
+    text-align: center;
     opacity: 0; /* default: invisible */
   }
 
@@ -162,14 +169,10 @@
     left: 50%;
     top: 50%;
     translate: -50% -50%;
+    width: 1em; /* fixed box so different glyph widths stay centered */
+    text-align: center;
     color: white;
     line-height: 1;
-    opacity: 0;
-    animation: letter-out ease-out forwards;
-  }
-
-  @keyframes letter-out {
-    from { opacity: 1; scale: 1; }
-    to   { opacity: 0; scale: 0.99; }
+    opacity: 0; /* invisible between hits */
   }
 </style>
