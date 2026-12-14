@@ -40,7 +40,8 @@
     { key: "undiscovered", label: "Undiscovered", count: data.counts.undiscovered },
   ] as const);
 
-  const archiveLink = (seed: number) => `/archive#${seed}`;
+  const archiveLink = (seed: number) =>
+    `/archive${data.filter === "all" ? "" : `?filter=${data.filter}`}#${seed}`;
 
   /** Full EP with this seed */
   function playVersion(seed: number, name: string | null) {
@@ -272,6 +273,8 @@
 
   tr.gap td {
     width: auto;
+    text-align: center;
+    color: var(--offBlack);
   }
 
   .col-tracklist {

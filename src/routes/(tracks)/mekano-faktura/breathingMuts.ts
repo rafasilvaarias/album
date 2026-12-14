@@ -50,10 +50,10 @@ export type Phase<N extends string = string> = {
 
 export type BreathingPlan<N extends string = string> = {
   mutations: Mutation[];
-  /** one entry per phase, in order, with its length in sequences */
   phases: { name: N; sequences: number }[];
-  /** total number of sequences */
   total: number;
+  /** stamps the first hit of every bar with the piece progress; call once the crossfade direction is known */
+  announce: (to: "breathing" | "machine") => void;
 };
 
 // ---- steps ------------------------------------------------------------------------------
@@ -193,7 +193,11 @@ export function planBreathing<N extends string>(rng: Rng, phases: Phase<N>[]): B
   let current: Point = defaultPoint();
   let sequenceCount = 0;
 
+  const firstHits: { message?: string }[] = [];
+  const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
   const pushSequence = (sequence: ReturnType<typeof writeStep>[]) => {
+    firstHits.push(sequence[0][0] as { message?: string }); // step 0, index 0: always a hit
     mutations.push({
       type: "add",
       where: ["sequences"],
@@ -255,5 +259,13 @@ export function planBreathing<N extends string>(rng: Rng, phases: Phase<N>[]): B
     } as Mutation);
   }
 
-  return { mutations, phases: lengths, total: sequenceCount };
+  const announce = (to: "breathing" | "machine") => {
+    const end = to === "machine" ? "m" : "b";
+    firstHits.forEach((hit, i) => {
+      const p = `p${round3(i / Math.max(1, sequenceCount - 1))}${end}`;
+      hit.message = i === 0 ? `clear ${p}` : p;
+    });
+  };
+
+  return { mutations, phases: lengths, total: sequenceCount, announce };
 }

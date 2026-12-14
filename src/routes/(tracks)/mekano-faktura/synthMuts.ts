@@ -60,6 +60,20 @@ const progressOf = (i: number, n: number) => (n > 1 ? i / (n - 1) : 0);
 
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
 
+export function tagHits(sequence: unknown, skip?: Set<unknown>) {
+  const hits: { message?: string }[] = [];
+  const walk = (n: unknown) => {
+    if (n === null || n === undefined) return;
+    if (Array.isArray(n)) n.forEach(walk);
+    else if (!skip?.has(n)) hits.push(n as { message?: string });
+  };
+  walk(sequence);
+  hits.forEach((h, i) => {
+    const m = `r${i}of${hits.length}`;
+    h.message = h.message ? `${h.message} ${m}` : m;
+  });
+}
+
 export function planSynth(rng: Rng, structure: Section<SectionName>[]): Mutation[] {
   const mutations: Mutation[] = [];
 
@@ -103,10 +117,25 @@ export function planSynth(rng: Rng, structure: Section<SectionName>[]): Mutation
     const resume = (n: number): Hit => hit(sample, offset + RESUME_OFFSETS[n], SUB_DURATION, delay);
 
     // one sequence = 2 steps
+    // normal loops: 4 straight quarter-hits. fills: 2 long hits covering the same 4 positions
+    const straight = isFill
+      ? Array.from({ length: 2 }, (_, k) =>
+          hit(sample, offset + k * 2 * SUB_DURATION, 2 * SUB_DURATION),
+        )
+      : Array.from({ length: 4 }, (_, k) =>
+          hit(sample, offset + k * SUB_DURATION, SUB_DURATION),
+        );
+
+    const resumes = [resume(0), resume(1)];
     const sequence: Slot[] = [
-      hit(sample, offset, LOOP_STEPS),
-      [note(0), resume(0), note(1), resume(1)],
+      straight,
+      [note(0), resumes[0], note(1), resumes[1]],
     ];
+
+    // fills: resumes get no message, so the 4 messages are
+    // long, long, note, note -> [m,_,m,_,m,h,m,h]
+    tagHits(sequence, isFill ? new Set(resumes) : undefined);
+
     mutations.push({ type: "add", where: ["sequences"], probability: 1, injection: sequence } as Mutation);
   }
 

@@ -50,7 +50,7 @@
 }
 body {
   padding: var(--bodyPadding);
-  min-height: 100vh;
+  min-height: 100svh;
   background: var(--black);
   color: var(--white);
   font-family: var(--font);

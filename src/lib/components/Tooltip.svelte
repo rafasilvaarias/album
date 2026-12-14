@@ -46,7 +46,7 @@
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
-        z-index: 100;
+        z-index: 312790390219309891879304351627890;
 
         font-size: var(--tSize05);
         border: 1px var(--offBlack) solid;

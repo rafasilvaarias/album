@@ -6,6 +6,8 @@ import { planVoice, pickVoicePoints, type VoicePoints } from "./voiceMuts";
 
 export type SectionName = "A" | "B" | "C";
 
+export type CrossFade = { from: "breathing" | "machine"; to: "breathing" | "machine" };
+
 
 
 /**
@@ -72,11 +74,12 @@ export function makePhases(rng: Rng): Phase<SectionName>[] {
 
 export type Plan = {
   structure: Section<SectionName>[];
-  voicePoints: VoicePoints | null;   // start (in B) and end (in C) of the voice, in steps
+  voicePoints: VoicePoints | null;
   breathing: Mutation[];
   clicks: Mutation[];
   synth: Mutation[];
   voice: Mutation[];
+  crossFade: CrossFade;
 };
 
 
@@ -99,7 +102,10 @@ export function makePlan(rng: Rng, phases: Phase<SectionName>[] = makePhases(rng
   const voicePoints = pickVoicePoints(rng, structure);
   const voice = planVoice(rng, structure, voicePoints);
 
-  console.log("a",voicePoints);
+  const crossFade: CrossFade = rng.chance(0.5)
+    ? { from: "machine", to: "breathing" }
+    : { from: "breathing", to: "machine" };
+  breathing.announce(crossFade.to); // stamps the progress messages now that the direction is known
 
-  return { structure, voicePoints, breathing: breathing.mutations, clicks, synth, voice };
+  return { structure, voicePoints, breathing: breathing.mutations, clicks, synth, voice, crossFade };
 }

@@ -393,6 +393,7 @@
     position: absolute;
     top: 0;
     left: 0;
+    color: var(--offWhite);
   }
 
   .stage {
