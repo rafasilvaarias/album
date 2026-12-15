@@ -25,7 +25,7 @@
     }
   }
 
-  const fmt = (n: number) => n.toLocaleString("en-US");
+  const fmt = (n: number) => n.toLocaleString("de-DE");
   const fmtDate = (iso: string) =>
     new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
       day: "numeric",
