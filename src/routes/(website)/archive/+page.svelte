@@ -78,6 +78,10 @@
   }
 </script>
 
+<svelte:head>
+	<title>WBMSC | Archive</title>
+</svelte:head>
+
 <nav class="filters">
   {#if phone.current}
     <label class="filterSelect">

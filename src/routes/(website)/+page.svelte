@@ -16,6 +16,10 @@
   }
 </script>
 
+<svelte:head>
+	<title>WBMSC</title>
+</svelte:head>
+
 <div
   class="bigDiv shadow pointer"
   onclick={discover}

@@ -200,7 +200,13 @@
     nameOpen = false;
     goto(to, { invalidateAll: true }); // reload archive data so the new version shows up
   }
+
+  const fmt = (n: number) => n.toLocaleString("de-DE");
 </script>
+
+<svelte:head>
+	<title>WBMSC #{fmt(player.seed)}</title>
+</svelte:head>
 
 {#if player.ready}
   {#each player.names as name (name)}
@@ -226,7 +232,7 @@
   <header>
     <a class="back hoverUnderline" href={playlist.backLink} onclick={onBack}>back</a>
     <h1>{playlist.displayName}</h1>
-    <h2>#{player.seed}</h2>
+    <h2>#{fmt(player.seed)}</h2>
   </header>
 
   <main class="stage">
