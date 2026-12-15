@@ -8,7 +8,7 @@
     <br>
     <p>WBMSC is algorithmic composition applied to the web. We usually meet stochastic music as a single instance, petrified in a static recording, whether in the work of Xenakis and Cage or in that of contemporary electronic artists such as Autechre and Four Tet. This project instead presents a body of music that can be experienced through a multitude of versions, not just one fixed output of its processes, and makes it available through an accessible medium—the web .</p>
     <br>
-    <p>Drawing on the work of net.artists and reflecting on the state of our existence with the web and with computing, the project presents four compositions built on human forms, voices, and organic matter. These sources are transformed and married to algorithmic transformation.</p>
+    <p>Drawing on the work of net.artists and reflecting on the state of our existence with the web and with computing, the project presents four compositions (totaling runtime between 7m55s and 18m03s) built on human forms, voices, and organic matter. These sources are transformed and married to algorithmic transformation.</p>
     <br>
     <p>All music was composed, coded, and produced by Rafa Silva Arias as part of the thesis for  <a target="_blank"href="https://www.uc.pt/en/fctuc/dei/education/masters/master-in-computer-music-and-sound-design/">MCMDS</a>, advised by professors Luís Pereira and Pedro Martins.</p>
     <br><br>
