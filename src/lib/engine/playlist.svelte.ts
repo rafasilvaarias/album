@@ -4,12 +4,20 @@ import { getPieceName } from "./pieces";
 
 const KEY = "playlist";
 
-/** Every piece that can appear in a version. */
 export const PIECES = [
   "/something-to-say",
   "/limbs",
   "/mekano-faktura",
   "/persons",
+];
+
+const PERMUTATIONS = [
+  [0, 1, 2],
+  [0, 2, 1],
+  [1, 0, 2],
+  [2, 0, 1],
+  [1, 2, 0],
+  [2, 1, 0],
 ];
 
 /** Small, fast, deterministic PRNG: same seed -> same sequence. */
@@ -28,15 +36,21 @@ function mulberry32(seed: number) {
  * The EP order for a seed, as route paths. Deterministic: the same seed
  * always returns the same order.
  */
-export function getTrackOrder(seed: number, pieces: string[] = PIECES): string[] {
-  const rand = mulberry32(seed);
-  let out = [...pieces];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  //out = ["/persons"]
-  return out;
+export function getTrackOrder(
+  seed: number,
+  pieces: string[] = PIECES
+): string[] {
+  const first = pieces[0];
+  const rest = pieces.slice(1);
+
+  const permutation = PERMUTATIONS[
+    ((seed % 6) + 6) % 6
+  ];
+
+  return [
+    first,
+    ...permutation.map((i) => rest[i]),
+  ];
 }
 
 export type Progress = {
