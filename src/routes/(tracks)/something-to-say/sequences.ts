@@ -415,9 +415,9 @@ const tandemHiHat: RoleProfile = {
 
 function renderTransition(ctx: RenderCtx, section: ASection): Rendered {
   const { rng } = ctx;
-  const stems = rng.pick(["kick", "snare", "both", "both"]);
+  const stems = rng.pick(["kick", "snare"]);
   const length = section.end - section.start;
-  const density = rng.range(0, 1);
+  const density = rng.range(0, 0.3);
 
   // one long roll that drifts from where the path is back to the origin
   const build = (role: Role): Mutation => {

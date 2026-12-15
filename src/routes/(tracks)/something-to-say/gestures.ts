@@ -54,6 +54,9 @@ const VOICE_OFFSET_MAX = 0.5;    // x = 0 -> base + 0.5, x = 1 -> base + 0
 const VOICE_DURATION_MIN = 0.08; // y = 0
 const VOICE_DURATION_MAX = 0.5;  // y = 1
 
+const RANDOM_MIN_GAP = 1 / 8;    // random() hits must be at least this far apart (in steps)
+const RANDOM_MAX_TRIES = 20;
+
 // ---- small helpers ----------------------------------------------------------------------
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -250,11 +253,29 @@ export function roll(c: Chars, steps: number, inverted: boolean, rng: Rng): Node
   return out;
 }
 
+function spacedTimes(count: number, steps: number, minGap: number, rng: Rng): number[] {
+  const times: number[] = [];
+  for (let n = 0; n < count; n++) {
+    for (let attempt = 0; attempt < RANDOM_MAX_TRIES; attempt++) {
+      const t = rng.range(0, steps);
+      if (times.every((other) => Math.abs(other - t) >= minGap)) {
+        times.push(t);
+        break;
+      }
+    }
+  }
+  return times.sort((a, b) => a - b);
+}
+
 /** scattered hits at random times inside `steps` steps (all stored in the first step) */
 export function random(c: Chars, steps: number, rng: Rng): Node[] {
   const max = Math.max(1, Math.floor(c.density * steps * 2));
-  const hits = rng.int(1, max);
-  const times = Array.from({ length: hits }, () => rng.range(0, steps)).sort((a, b) => a - b);
+  const wanted = rng.int(1, max);
+
+  // never demand a gap the available room can't fit
+  const minGap = Math.min(RANDOM_MIN_GAP, steps / (wanted * 2));
+  const times = spacedTimes(wanted, steps, minGap, rng);
+  const hits = times.length; // can be lower than `wanted` if the space was too crowded
 
   const micro: Node[] = times.map((time, i) => {
     const delay = time - (1 / RANDOM_SLOTS / hits) * i;

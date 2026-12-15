@@ -135,10 +135,10 @@ export class Player<T extends TracksMap> {
     if (stop) rng.reseed(stop.seed);
 
     const ev = sched.at(b);
-     for (const p of ev.params) {
-      setTrackParam(this.graph!.nodes[p.track], p.param, p.value, first ? 0 : p.ramp * this.beatTime, t);
+    for (const p of ev.params) {
+      setTrackParam(this.graph!.nodes[p.track], p.param, p.value, p.ramp * this.beatTime, t);
     }
-    for (const m of ev.masters) setIsolator(this.graph!, m.values, first ? 0 : m.ramp * this.beatTime, t);
+    for (const m of ev.masters) setIsolator(this.graph!, m.values, m.ramp * this.beatTime, t);
     for (const s of ev.seqs) {
       const r = this.runtime[s.track];
       r.metaSequence = s.seq;

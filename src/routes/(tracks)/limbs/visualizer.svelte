@@ -82,10 +82,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 3rem;            /* distance between the two figures */
+    gap: 2rem;            /* distance between the two figures */
     pointer-events: none;
     --ink: white;
-    --man-height: 5rem;    /* figure size, fixed */
+    --man-height: 3rem;    /* figure size, fixed */
   }
 
   .man {

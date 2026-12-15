@@ -4,7 +4,7 @@ import { type Plan } from "../plan";
 
 export const clicks = defineTrack({
   schema,
-  gain: 0.35,
+  gain: 0.2,
   pan: null,
   eq: null,
   reverb: 0.5,

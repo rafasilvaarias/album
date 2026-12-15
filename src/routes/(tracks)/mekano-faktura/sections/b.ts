@@ -11,4 +11,12 @@ export const b: SectionHandler<Tracks, SectionName, Plan> = ({ s, rng, sched, pl
     sched.seq(s.start, "pad", "b");
     sched.seq(plan.voicePoints?.start ?? s.start, "voice", "b");
     sched.fadeIn("voice", plan.voicePoints?.start ?? s.start, s.end - (plan.voicePoints?.start ?? s.start) - 1);
+
+    
+    const middlePoint = Math.floor(s.start + ((s.end - s.start) / 2));
+    sched.eqSweep("breathing", s.start, middlePoint - s.start, [0,-0.3, -0.5]);
+    sched.eqSweep("machine", s.start, middlePoint - s.start, [0,-0.3, -0.5]);
+
+    sched.eqSweep("breathing", middlePoint, s.end-middlePoint, [0,0,0]);
+    sched.eqSweep("machine", middlePoint, s.end-middlePoint, [0,0,0]);
 }

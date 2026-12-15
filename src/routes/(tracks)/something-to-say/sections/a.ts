@@ -18,6 +18,12 @@ export const a: SectionHandler<Tracks, SectionName, Plan> = ({ s, sched, plan, r
       sched.fadeIn("voice", s.start + section.start, section.end - section.start);
       sched.seq(s.start + section.end, "voice", "off");
       sched.stopPoint(s.start + section.start);
+
+
+      sched.eqSweep("kick", section.start, section.end - 1 - section.start, [-0.1, -0.25, -0.4]);
+      sched.eqSweep("kick", section.end, 0, [0, 0, 0]);
+      sched.eqSweep("snare", section.start, section.end - 1 - section.start, [-0.1, -1, -1]);
+      sched.eqSweep("snare", section.end, 0, [0, 0, 0]);
     }
   });
 
