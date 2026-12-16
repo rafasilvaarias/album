@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/piece-02/",
-  "samples": ["breakTwoB.wav", "breakOneB.wav", "breakHalfB.wav"],
+  "samples": ["breakTwoB.mp3", "breakOneB.mp3", "breakHalfB.mp3"],
   "types": [
     { "name": "H", "sample": 0, "gain": 1, "offset": 0, "duration": 2, "attack": 0 },
 

@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/limbs/",
-  "samples": ["hiHat.wav"],
+  "samples": ["hiHat.mp3"],
   "types": [
     { "name": "Hh", "sample": 0, "gain": [0.6,0.8,1], "offset": 0, "duration": 0.25, "attack": 0, "probabilityMin": 0.4, "probabilityMax": 1 },
     { "name": "Hh", "sample": 0, "gain": [0.15,0.3,0.4], "offset": 0, "duration": 0.25, "attack": 0, "probabilityMin": 0.7, "probabilityMax": 1 }

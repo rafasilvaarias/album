@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/piece-02/",
-  "samples": ["kick.wav"],
+  "samples": ["kick.mp3"],
   "types": [
     { "name": "K", "sample": 0, "gain": 0.8, "offset": 126, "duration": 1, "attack": 0 },
     { "name": "K", "sample": 0, "gain": 0.8, "offset": 0, "duration": 1, "attack": 0 }

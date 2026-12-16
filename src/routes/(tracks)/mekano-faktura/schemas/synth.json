@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/mekano-faktura/",
-  "samples": ["synthB1.wav", "synthBL1.wav", "synthBL2.wav", "synthBL3.wav", "synthBF.wav", "fieldRec.wav"],
+  "samples": ["synthB1.mp3", "synthBL1.mp3", "synthBL2.mp3", "synthBL3.mp3", "synthBF.mp3", "fieldRec.mp3"],
   "types": [
     { "name": "K", "sample": 5, "gain": 2.4, "offset": 0, "duration": [1.5, 1.75, 1.66, 2, 2.33, 2.25, 2.75, 3], "message": "cdeep" },
     { "name": "q", "sample": 5, "gain": 2.4, "offset": 0, "duration": 0.25, "message": "cstab" },

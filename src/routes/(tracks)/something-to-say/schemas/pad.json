@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/piece-02/",
-  "samples": ["padA.wav", "padB.wav"],
+  "samples": ["padA.mp3", "padB.mp3"],
   "types": [
     { "name": "1", "sample": 0, "gain": 1, "offset": 0,   "duration": 64},
     { "name": "2", "sample": 0, "gain": 1, "offset": 64,  "duration": 64},

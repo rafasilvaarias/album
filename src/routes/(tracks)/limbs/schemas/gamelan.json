@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/limbs/",
-  "samples": ["gamelan.wav"],
+  "samples": ["gamelan.mp3"],
   "types": [
     { "name": "Cl", "sample": 0, "gain": 1, "offset": 0, "duration": 48, "attack": 0, "probability": 1 }
   ],

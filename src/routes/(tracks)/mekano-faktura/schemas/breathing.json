@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/mekano-faktura/",
-  "samples": ["breathing.wav"],
+  "samples": ["breathing.mp3"],
   "types": [
     { "name": "K", "sample": 0, "gain": 1, "offset": 0, "duration": 1 }
   ],

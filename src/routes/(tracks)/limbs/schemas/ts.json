@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/limbs/",
-  "samples": ["tDoum.wav", "tDry.wav"],
+  "samples": ["tDoum.mp3", "tDry.mp3"],
   "types": [
     { "name": "Cl", "sample": 1, "gainMin": 0.3, "gainMax": 0.5, "offset": [8,10,12,14], "duration": 2, "probabilityMin": 0.1, "probabilityMax": 0.6, "decay": 1 },
     { "name": "Cl", "sample": 1, "gainMin": 0.3, "gainMax": 0.5, "offset": [0,2,4,6], "duration": 2, "probabilityMin": 0.2, "probabilityMax": 0.4, "decay": 1 },

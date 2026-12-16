@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/limbs/",
-  "samples": ["ks.wav"],
+  "samples": ["ks.mp3"],
   "types": [
     { "name": "K", "sample": 0, "gainMin": 0.5, "gainMax": 1, "offset": 0, "duration": 1, "attack": 0 },
     { "name": "K", "sample": 0, "gainMin": 0.5, "gainMax": 1, "offset": 0, "duration": 1, "attack": 0, "probabilityMin": 0.1, "probabilityMax": 0.3 },

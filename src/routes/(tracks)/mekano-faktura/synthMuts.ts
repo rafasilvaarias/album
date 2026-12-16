@@ -22,8 +22,8 @@ import type { SectionName } from "./plan";
 
 // the two bases: one of them replaces samples[0]. `variations` = how many 2-step loops it has
 const BASES = [
-  { name: "synthB1.wav", variations: 18 },
-  { name: "synthB2.wav", variations: 13 },
+  { name: "synthB1.mp3", variations: 18 },
+  { name: "synthB2.mp3", variations: 13 },
 ];
 
 const FILL_VARIATIONS = 11;          // 2-step variations in synthBF

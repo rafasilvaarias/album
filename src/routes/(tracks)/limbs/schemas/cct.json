@@ -1,6 +1,6 @@
 {
   "samplesFolder": "/samples/limbs/",
-  "samples": ["cl.wav"],
+  "samples": ["cl.mp3"],
   "types": [
     { "name": "Cl", "sample": 0, "gain": 1, "offset": 0, "duration": 0.25, "attack": 0, "probability": [1,1,0.8,0.6] },
     { "name": "Cl", "sample": 0, "gainMin": 0.1, "gainMax": 0.5, "offset": 0, "duration": 0.25, "attack": 0, "probabilityMin": 0.1, "probabilityMax": 0.7 }
