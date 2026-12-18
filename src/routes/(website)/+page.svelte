@@ -95,6 +95,7 @@
       padding: 0.7rem;
       font-size: var(--tSize1);
       transition: var(--quickTransition);
+      cursor: pointer;
     }
 
     &:hover button,
